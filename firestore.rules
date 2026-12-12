@@ -24,6 +24,23 @@ service cloud.firestore {
       allow get: if usaGoogle() && correo() == email && esMiembro();
     }
 
+    match /citas/{id} {
+      allow read: if esMiembro();
+      allow create: if esMiembro()
+        && request.resource.data.keys().hasOnly(['title', 'done', 'autor', 'creada'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100 && request.resource.data.done == false
+        && request.resource.data.autor == perfil() && request.resource.data.creada == request.time;
+      allow update: if esMiembro() && resource.data.done == false && request.resource.data.done == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
+    }
+    match /estado/cita {
+      allow get: if esMiembro();
+      allow create, update: if esMiembro() && request.resource.data.keys().hasOnly(['id'])
+        && request.resource.data.id is string && request.resource.data.id.matches('[a-zA-Z0-9_-]{1,100}')
+        && get(/databases/$(database)/documents/citas/$(request.resource.data.id)).data.done == false;
+    }
+
     function control() {
       return /databases/$(database)/documents/estado/diario;
     }
