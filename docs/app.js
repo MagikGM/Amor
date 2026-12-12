@@ -2,7 +2,9 @@
 const $=id=>document.getElementById(id);
 const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
-let token=sessionStorage.getItem('fany.session') || '';
+const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
+let googleAccess=null;
+let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
 let state=null, view='inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
 const urls=new Set();
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,6 +41,46 @@ function go(next){
   if(token) refresh();
 }
 function login(){ $('loginError').textContent='';$('login').showModal(); }
+function googleMessage(error) {
+  const messages={
+    'permission-denied':'Esa cuenta no tiene acceso. Elige el correo registrado en miembros.',
+    'unavailable':'No se pudo leer tu perfil. Revisa tu conexión y vuelve a entrar.',
+    'auth/unauthorized-domain':'Este dominio aún no está autorizado en Firebase.',
+    'auth/operation-not-allowed':'El acceso con Google aún no está habilitado en Firebase.',
+    'auth/popup-blocked':'Tu navegador bloqueó la ventana. Permite las ventanas emergentes y vuelve a intentarlo.',
+    'auth/popup-closed-by-user':'Se cerró la ventana antes de elegir una cuenta.',
+    'auth/network-request-failed':'No se pudo conectar con Google. Revisa tu conexión.'
+  };
+  return messages[error.code] || error.message || 'No se pudo iniciar sesión.';
+}
+async function prepareGoogleLogin() {
+  const form=$('loginForm');
+  for(const label of form.querySelectorAll('label')) label.remove();
+  const button=form.querySelector('.primary');
+  button.textContent='Continuar con Google';
+  button.disabled=true;
+  try {
+    googleAccess=await import('./google-access.js');
+    googleAccess.watchProfile(name=>{
+      state=name?{name}:null;
+      revealed.clear();
+      if(name && $('login').open) $('login').close();
+      render();
+    },error=>{
+      const message=googleMessage(error);
+      $('loginError').textContent=message;
+      if(!$('login').open) notice(message);
+    });
+    button.disabled=false;
+  } catch {
+    const message='No se pudo cargar Google. Revisa tu conexión y recarga la página.';
+    $('loginError').textContent=message;
+    button.textContent='Recargar';
+    button.type='button';
+    button.addEventListener('click',()=>location.reload(),{once:true});
+    button.disabled=false;
+  }
+}
 function prettyDay(day){return new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long',year:'numeric'});}
 function entry(d){
   const opened=d.mine || revealed.has(d.day);
@@ -81,6 +123,11 @@ function render(){
   if(!state){
     $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
   }
+  if(googleMode){
+    const pending={diario:'Estamos preparando la primera pregunta del diario.',album:'El álbum de Google Drive está pendiente de conexión.',citas:'Los boletitos estarán disponibles al conectar las citas.'};
+    $('content').innerHTML='<article class="panel soft"><h2>Hola, '+esc(state.name)+'</h2><p>'+pending[view]+'</p></article>';
+    return;
+  }
   $('content').innerHTML=view==='diario'?diary():view==='citas'?plans():album();
   for(const img of document.querySelectorAll('[data-photo]')){
     request('photos/'+img.dataset.photo,undefined,true).then(blob=>{
@@ -108,6 +155,11 @@ document.addEventListener('click',async e=>{
     if(d.go)return go(d.go);
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
+      if(googleMode){
+        if(!state)return login();
+        await googleAccess.leave();
+        state=null;go('inicio');return;
+      }
       if(!token)return login();
       await request('logout',{});clearSession();go('inicio');return;
     }
@@ -126,12 +178,16 @@ document.addEventListener('submit',async e=>{
   try{
     if(f.id==='loginForm'){
       $('loginError').textContent='';
+      if(googleMode){
+        if(googleAccess) await googleAccess.enter();
+        return;
+      }
       const result=await request('login',Object.fromEntries(data));token=result.token;sessionStorage.setItem('fany.session',token);
       state=await request('state');f.reset();$('login').close();go(view==='inicio'?'diario':view);
     }else if(f.dataset.answer){await save('answer',{day:f.dataset.answer,body:data.get('body')});notice('Tu sobre quedó guardado.');}
     else if(f.id==='planForm'){await save('plans',{title:data.get('title')});notice('Boletito guardado.');}
     else if(f.id==='photoForm'){const plan=data.get('plan');await save('photos',{title:data.get('title'),image:await jpeg(data.get('file')),plan:plan?Number(plan):null});notice('Recuerdo guardado.');}
-  }catch(err){if(f.id==='loginForm')$('loginError').textContent=err.message;else notice(err.message);}
+  }catch(err){if(f.id==='loginForm')$('loginError').textContent=googleMode?googleMessage(err):err.message;else notice(err.message);}
   finally{if(b)b.disabled=false;}
 });
 async function refresh(){
@@ -151,4 +207,6 @@ async function refresh(){
     if(changes)render();
   }catch(err){if(!before)notice(err.message);}
 }
-render();refresh();setInterval(refresh,20000);window.addEventListener('focus',refresh);
+render();
+if(googleMode) prepareGoogleLogin();
+else {refresh();setInterval(refresh,20000);window.addEventListener('focus',refresh);}
