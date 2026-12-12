@@ -1,1 +1,57 @@
-# Amor
+# Para Fany
+
+Un rinconcito para Marcos y Fany con una pregunta diaria, un álbum privado y boletitos para elegir una cita. Hecho en HTML, CSS y JavaScript, con un servidor Node.js y SQLite. El proyecto funciona sin instalar paquetes de npm.
+
+## Abrir en Windows
+
+1. Descomprime todo el ZIP en una carpeta y ábrela en VS Code.
+2. Usa Node.js 24 LTS o posterior. Comprueba la versión con `node --version`.
+3. Abre una terminal en la carpeta que contiene `server.mjs` y ejecuta una vez:
+
+   ```powershell
+   node server.mjs --setup
+   ```
+
+   Se crean exactamente dos cuentas, Marcos y Fany. Cada una recibe una contraseña aleatoria diferente. Copia las claves que aparecen en **tu terminal** y entrega a Fany únicamente la suya. El comando conserva cualquier instalación existente y se detiene si las cuentas ya existen.
+4. Inicia la página:
+
+   ```powershell
+   node server.mjs
+   ```
+
+5. Abre **http://localhost:3000** y pulsa **Entrar**. Puedes probar la segunda cuenta en otra ventana privada. Para volver otro día, repite únicamente los pasos 4 y 5. Con doble clic en `docs/index.html` se puede revisar la portada sin iniciar el servidor.
+
+## Cómo funciona
+
+- **Contador.** El inicio está fijado al 1 de junio de 2026 a las 13:30, hora de Ciudad de México. La portada muestra el tiempo transcurrido y lo actualiza cada segundo.
+- **Diario.** La primera tarjeta se activa al crear las cuentas. Desde entonces se habilita una tarjeta por fecha en Ciudad de México. Las de días anteriores siguen disponibles. El servidor conserva el calendario y elige las preguntas futuras al llegar el día. El banco inicial tiene 36 preguntas y puede volver a usarlas después de varias semanas. Puedes ampliar el banco en `questions.mjs`.
+- **Sobres.** Cada cuenta registra una sola respuesta por pregunta. El servidor devuelve a cada persona su propio texto y la existencia del otro sobre. Entrega ambos textos cuando las dos personas han respondido. «Prefiero pasarla» guarda esa decisión como respuesta. El diario comprueba periódicamente si llegó el otro sobre.
+- **Citas.** Cada uno puede agregar boletos. El michi elige un plan pendiente y «Ya fuimos» lo marca para ambos. Una cita completada admite un recuerdo asociado.
+- **Álbum.** Sube una foto desde el celular o la computadora. La página la reduce antes de guardarla. Cada persona puede dejar o quitar su huellita y ver la selección común.
+- **Datos.** SQLite guarda las respuestas, las fotos, las sesiones y el hash de cada contraseña con su propia sal. Los archivos reales se almacenan en la carpeta privada `data/`, excluida de Git. Los archivos estáticos están en `docs/`. El servidor comprueba la identidad de cada solicitud y obtiene el autor de su sesión. Las sesiones caducan a los siete días. Cerrar sesión revoca el acceso de esa sesión.
+
+## Publicar con GitHub Pages
+
+Para compartirlo entre celulares se requiere una instancia común del servidor. GitHub Pages sirve la interfaz estática de `docs/`. El servidor y su base de datos se alojan por separado.
+
+1. Crea o selecciona un repositorio y sube el código, incluida la carpeta `docs/` y el archivo `.gitignore`. Mantén la base de datos y las claves fuera del repositorio. Si usas la carga manual del navegador, sube exclusivamente los archivos del ZIP original.
+2. En un alojamiento compatible con Node 24 y **disco persistente**, configura `DATA_DIR` con una ruta en el disco persistente, `HOST=0.0.0.0` y el puerto que indique el proveedor. Usa una sola instancia con ese disco. Para conservar datos existentes, detén el servidor local y copia la carpeta de datos completa a ese disco antes de iniciarlo. Para una instalación nueva, ejecuta la preparación una vez en una terminal privada del alojamiento. El comando de arranque es `node server.mjs`.
+3. Sirve el backend por HTTPS. En `docs/config.js`, pon la dirección pública del backend en `window.FANY_API`, por ejemplo `"https://api.tu-dominio.com"`, sin añadir `/api`.
+4. Configura en el backend `FRONTEND_ORIGIN=https://TU-USUARIO.github.io` (solo el origen, sin la ruta del repositorio). Si usas un dominio propio, escribe ese origen HTTPS.
+5. En **Settings → Pages**, elige publicar desde una rama, selecciona la rama con la plantilla y la carpeta **/docs**. Abre la dirección de Pages e inicia sesión con las cuentas del servidor.
+6. También puedes servir todo desde el mismo servidor HTTPS. Deja `window.FANY_API` vacío en ese caso.
+
+La portada y el banco de preguntas del código son visibles en un repositorio público. La elección futura, los datos de las cuentas, las fotos, los textos y los boletos que agreguen se conservan en el servidor. Quien administra ese servidor y sus copias de seguridad tiene acceso a los datos. Para respaldarlo, detén el proceso y copia todo el directorio indicado por `DATA_DIR`.
+
+## Archivos para seguir editando
+
+| Archivo | Contenido |
+| --- | --- |
+| docs/index.html | Portada, navegación y acceso |
+| docs/style.css | Colores, tipografía y diseño móvil |
+| docs/cats.js | Dibujos originales de los gatitos |
+| docs/app.js | Contador y acciones de la página |
+| docs/config.js | Dirección pública del backend |
+| questions.mjs | Banco de preguntas |
+| server.mjs | Cuentas, sesiones y datos privados |
+

@@ -1,0 +1,154 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita'};
+const api=(window.FANY_API || '').replace(/\/$/,'');
+let token=sessionStorage.getItem('fany.session') || '';
+let state=null, view='inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
+const urls=new Set();
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function notice(msg){$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{$('notice').textContent='';},4500);}
+function clearSession(){token='';state=null;sessionStorage.removeItem('fany.session');revealed.clear();selectedPlan=null;fav=false;}
+function releasePhotos(){for(const url of urls) URL.revokeObjectURL(url);urls.clear();}
+async function request(path,body,photo=false){
+  if(location.protocol==='file:' && !api) throw Error('Para entrar, inicia el servidor y abre http://localhost:3000.');
+  const headers={};if(token) headers.Authorization='Bearer '+token;
+  const options={headers,cache:'no-store'};
+  if(body!==undefined){options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+  let response;try{response=await fetch(api+'/api/'+path,options);}catch{throw Error('No se pudo conectar. Comprueba que el servidor esté disponible.');}
+  if(!response.ok){
+    const info=await response.json().catch(()=>({}));
+    if(response.status===401 && path!=='login'){clearSession();render();}
+    throw Error(info.error || 'La acción no se pudo completar.');
+  }
+  return photo?response.blob():response.json();
+}
+const dateFmt=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long',weekday:'long'});
+const start=Date.parse('2026-06-01T13:30:00-06:00');
+function clock(){
+  const now=new Date(), total=Math.max(0,Math.floor((now-start)/1000));
+  const values=[Math.floor(total/86400),Math.floor(total/3600)%24,Math.floor(total/60)%60,total%60];
+  $('clock').innerHTML=['días','horas','min','seg'].map((label,i)=>'<span><strong>'+String(values[i]).padStart(2,'0')+'</strong><small>'+label+'</small></span>').join('');
+  $('date').textContent=dateFmt.format(now);
+}
+clock();setInterval(clock,1000);
+function go(next){
+  view=Object.hasOwn(sectionNames,next)?next:'inicio';
+  render();
+  if(view!=='inicio') $('viewTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+  if(token) refresh();
+}
+function login(){ $('loginError').textContent='';$('login').showModal(); }
+function prettyDay(day){return new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long',year:'numeric'});}
+function entry(d){
+  const opened=d.mine || revealed.has(d.day);
+  if(!opened) return '<button class="primary" data-open="'+d.day+'">Dar vuelta a la tarjeta ♡</button>';
+  const title='<h3>'+esc(d.question)+'</h3>';
+  if(!d.mine) return title+(d.partner?'<p class="quiet">Ya hay un sobre esperándote.</p>':'')+
+    '<form data-answer="'+d.day+'"><label>Tu respuesta<textarea name="body" maxlength="1600" required></textarea></label><div class="group"><button class="primary">Cerrar mi sobre</button><button class="secondary" type="button" data-skip="'+d.day+'">Prefiero pasarla</button></div></form>';
+  return title+d.answers.map(a=>'<p class="entry"><b>'+esc(a.name)+'</b><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+
+    (d.partner?'':'<p class="quiet">Tu sobre está guardado. Se abrirá para los dos cuando llegue la otra respuesta.</p>');
+}
+function diary(){
+  const [day,...past]=state.days;
+  return '<article class="panel soft"><small>La pregunta de hoy · '+prettyDay(day.day)+'</small><div>'+entry(day)+'</div></article>'+
+    (past.length?'<h2>Días anteriores</h2>'+past.map(d=>'<details data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary>'+entry(d)+'</details>').join(''):'');
+}
+function plans(){
+  const pending=state.plans.filter(p=>!p.done),done=state.plans.filter(p=>p.done);
+  const picked=pending.find(p=>p.id===selectedPlan);
+  return '<article class="panel sand"><h2>¿Qué hacemos hoy?</h2>'+(picked?'<h3>'+esc(picked.title)+'</h3>':'<p>Saquen un boleto con uno de sus planes pendientes.</p>')+
+    (pending.length?'<button class="primary" data-pick>Que el michi elija ✧</button>':'<p>Agreguen un plan para sacar otro boleto.</p>')+'</article>'+
+    '<form class="panel" id="planForm"><label>Nuevo boletito<input maxlength="100" name="title" placeholder="Ir por un helado de chocolate" required></label><button class="secondary">Guardar plan</button></form>'+
+    '<article class="panel"><h3>Por hacer</h3>'+pending.map(p=>'<div class="plan"><span>'+esc(p.title)+'</span><button class="secondary" data-done="'+p.id+'">Ya fuimos ♡</button></div>').join('')+'</article>'+
+    (done.length?'<article class="panel"><h3>Citas que ya hicimos</h3>'+done.map(p=>'<div class="plan">'+esc(p.title)+'<button class="backlink" data-addphoto="'+p.id+'">'+(state.photos.some(f=>f.plan===p.id)?'Ver álbum':'Añadir foto')+'</button></div>').join('')+'</article>':'');
+}
+function album(){
+  const photos=state.photos.filter(p=>!fav || p.paws.length===2);
+  return '<details id="upload"><summary>Agregar una foto</summary><form id="photoForm"><label>Foto<input type="file" name="file" accept="image/*" required></label><label>Nombre del recuerdo<input name="title" maxlength="100" required></label><label>Cita relacionada<select name="plan"><option value="">Sin cita asociada</option>'+state.plans.filter(p=>p.done&&!state.photos.some(f=>f.plan===p.id)).map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('')+'</select></label><button class="primary">Guardar recuerdo</button></form></details>'+
+    '<p class="group"><button class="secondary" data-filter="all" aria-pressed="'+!fav+'">Todas</button><button class="secondary" data-filter="both" aria-pressed="'+fav+'">Las que elegimos los dos</button></p>'+
+    (photos.length?'<div class="photoGrid">'+photos.map(p=>'<article><img data-photo="'+p.id+'" alt="'+esc(p.title)+'"><h3>'+esc(p.title)+'</h3><p>'+p.paws.map(n=>n==='Fany'?'🌸 Fany':'🫐 Marcos').join(' · ')+'</p><button class="secondary" data-paw="'+p.id+'" aria-pressed="'+p.paws.includes(state.name)+'">'+(p.paws.includes(state.name)?'Quitar mi huellita':'Dejar mi huellita 🐾')+'</button></article>').join('')+'</div>':'<p class="panel">'+(fav?'Aquí aparecerán las fotos que ambos elijan.':'Su álbum empieza con la primera foto que guarden juntos.')+'</p>');
+}
+function render(){
+  releasePhotos();
+  $('session').textContent=state?state.name+' · Salir':'Entrar ↗';
+  $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
+  for(const btn of document.querySelectorAll('nav button')) {
+    if(btn.dataset.go===view) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+  }
+  if(view==='inicio'){ $('content').replaceChildren();return;}
+  $('viewTitle').textContent=sectionNames[view];
+  if(!state){
+    $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
+  }
+  $('content').innerHTML=view==='diario'?diary():view==='citas'?plans():album();
+  for(const img of document.querySelectorAll('[data-photo]')){
+    request('photos/'+img.dataset.photo,undefined,true).then(blob=>{
+      if(!img.isConnected)return;const url=URL.createObjectURL(blob);urls.add(url);img.src=url;
+    }).catch(e=>{if(img.isConnected) notice(e.message);});
+  }
+}
+async function save(path,body){state=await request(path,body);render();}
+async function jpeg(file){
+  if(!file || file.size>25000000) throw Error('Elige una imagen de menos de 25 MB.');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const scale=Math.min(1,1400/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',.78);
+  } catch{throw Error('Esa foto no se pudo abrir. Prueba con una imagen JPG o PNG.');}
+  finally{URL.revokeObjectURL(url);}
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  try{
+    if(d.go)return go(d.go);
+    if(b.matches('.close'))return $('login').close();
+    if(b.id==='session'){
+      if(!token)return login();
+      await request('logout',{});clearSession();go('inicio');return;
+    }
+    if('login' in d)return login();
+    if(d.open){revealed.add(d.open);const holder=b.parentElement;if(holder.tagName==='DETAILS'){b.outerHTML=entry(state.days.find(x=>x.day===d.open));}else{holder.innerHTML=entry(state.days.find(x=>x.day===d.open));}return;}
+    if('pick' in d){let pool=state.plans.filter(p=>!p.done);if(pool.length>1)pool=pool.filter(p=>p.id!==selectedPlan);selectedPlan=pool[Math.floor(Math.random()*pool.length)].id;return render();}
+    if(d.filter){fav=d.filter==='both';return render();}
+    if(d.addphoto){go('album');const form=$('photoForm');if([...form.plan.options].some(o=>o.value===d.addphoto)){$('upload').open=true;form.plan.value=d.addphoto;}return;}
+    if(d.skip){if(!window.confirm('¿Guardar que prefieres pasar esta pregunta?'))return;b.disabled=true;await save('answer',{day:d.skip,skip:true});}
+    if(d.done){b.disabled=true;await save('done',{id:Number(d.done)});}
+    if(d.paw){b.disabled=true;await save('paw',{id:Number(d.paw),on:b.getAttribute('aria-pressed')!=='true'});}
+  }catch(err){notice(err.message);}finally{b.disabled=false;}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target, data=new FormData(f),b=e.submitter;if(b)b.disabled=true;
+  try{
+    if(f.id==='loginForm'){
+      $('loginError').textContent='';
+      const result=await request('login',Object.fromEntries(data));token=result.token;sessionStorage.setItem('fany.session',token);
+      state=await request('state');f.reset();$('login').close();go(view==='inicio'?'diario':view);
+    }else if(f.dataset.answer){await save('answer',{day:f.dataset.answer,body:data.get('body')});notice('Tu sobre quedó guardado.');}
+    else if(f.id==='planForm'){await save('plans',{title:data.get('title')});notice('Boletito guardado.');}
+    else if(f.id==='photoForm'){const plan=data.get('plan');await save('photos',{title:data.get('title'),image:await jpeg(data.get('file')),plan:plan?Number(plan):null});notice('Recuerdo guardado.');}
+  }catch(err){if(f.id==='loginForm')$('loginError').textContent=err.message;else notice(err.message);}
+  finally{if(b)b.disabled=false;}
+});
+async function refresh(){
+  if(!token || document.hidden || document.querySelector('#content textarea:focus,#content input:focus,#content select:focus')) return;
+  const current=token, before=state;
+  try{
+    const next=await request('state');
+    if(current!==token || before!==state)return;
+    // Conservar formularios abiertos al actualizar respuestas desde el otro celular.
+    if(document.querySelector('#content details[open]') ||
+       [...document.querySelectorAll('#content textarea,#content input:not([type=file])')].some(el=>el.value)) return;
+    const changes= !before ||
+      (view==='diario' && JSON.stringify(next.days)!==JSON.stringify(before.days)) ||
+      (view==='citas' && JSON.stringify([next.plans,next.photos])!==JSON.stringify([before.plans,before.photos])) ||
+      (view==='album' && JSON.stringify([next.photos,next.plans])!==JSON.stringify([before.photos,before.plans]));
+    state=next;
+    if(changes)render();
+  }catch(err){if(!before)notice(err.message);}
+}
+render();refresh();setInterval(refresh,20000);window.addEventListener('focus',refresh);
