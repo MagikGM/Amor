@@ -42,7 +42,7 @@ function clock(){
   $('date').textContent=dateFmt.format(now);
 }
 clock();setInterval(clock,1000);
-const nicknames=['solecito','mi vida','bombon','mi amor','amor','chocolatito','bebe','pollita','chikilla','pequeña','corazon','amor mio'];
+const nicknames=['solecito','mi vida','bombón','mi amor','amor','chocolatito','bebé','pollita','chikilla','pequeña','corazón','amor mío'];
 let unusedNames=[];
 function changeNickname(){
   if(document.hidden || view!=='inicio')return;
