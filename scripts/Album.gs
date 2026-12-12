@@ -1,22 +1,32 @@
 // Pollitos · Álbum privado. Pega este archivo en Código.gs de Google Apps Script.
-const ORIGEN_ = 'https://magikgm.github.io';
 const BASE_ = 'https://firestore.googleapis.com/v1/projects/para-fany/databases/(default)/documents/';
 const CARPETA_ = 'Álbum de Marcos y Fany';
 const INDICE_ = 'pollitos-indice.json';
 
-function doGet(e) {
-  const canal = String((e.parameter || {}).canal || '');
-  if (!/^[a-f0-9]{32}$/.test(canal)) return HtmlService.createHtmlOutput('Álbum de Pollitos. Abre el álbum desde la página de Marcos y Fany.');
-  const html = '<!doctype html><meta charset="utf-8"><script>' +
-    'const canal='+JSON.stringify(canal)+', sitio='+JSON.stringify(ORIGEN_)+';' +
-    'let cliente=null;addEventListener("message",function(e){' +
-      'const m=e.data;if(e.origin!==sitio||!m||m.canal!==canal||m.tipo!=="pedido"||!Number.isSafeInteger(m.id))return;' +
-      'if(cliente && cliente!==e.source)return;cliente=e.source;' +
-      'const enviar=(datos,error)=>cliente.postMessage({tipo:"respuesta",canal,id:m.id,datos,error},sitio);' +
-      'google.script.run.withSuccessHandler(r=>enviar(r,null)).withFailureHandler(e=>enviar(null,String(e.message||"No se pudo abrir el álbum."))).album(m.token,m.accion,m.datos);' +
-    '});let padre=window.parent;while(padre!==window){padre.postMessage({tipo:"album-listo",canal},sitio);if(padre===padre.parent)break;padre=padre.parent;}' +
-    '</script>';
-  return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+// API HTTPS. La visita directa solo indica qué versión está implementada.
+function doGet() {
+  return ContentService.createTextOutput('Álbum de Pollitos · conexión HTTP v2 lista. Abre el álbum desde la página.')
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
+function respuesta_(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const body = e && e.postData && e.postData.contents;
+    if (typeof body !== 'string' || body.length > 3100000) throw Error('Solicitud inválida o demasiado grande.');
+    let request;
+    try { request = JSON.parse(body); }
+    catch (error) { throw Error('Solicitud inválida.'); }
+    if (!request || typeof request !== 'object' || Array.isArray(request)) throw Error('Solicitud inválida.');
+    // album comprueba el token de Firebase y la pertenencia antes de acceder a Drive.
+    return respuesta_({ok:true, datos:album(request.token, request.accion, request.datos)});
+  } catch (error) {
+    return respuesta_({ok:false, error:String(error.message || 'No se pudo completar la operación.')});
+  }
 }
 
 function documento_(ruta,token) {

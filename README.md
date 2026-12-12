@@ -13,6 +13,7 @@ La página usa los dos perfiles de Google registrados en `miembros`. Publica el 
 3. Copia la URL terminada en `/exec` en `window.FANY_ALBUM_URL` dentro de `docs/config.js` y publica el cambio en GitHub Pages. Mantén el acceso general de la carpeta en **Restringido**. El servicio utiliza la carpeta con ese nombre o la crea en el primer acceso autorizado.
 4. Entra como Marcos, sube una foto y ábrela en el álbum. Desde la cuenta de Fany también debe verse. Las dos huellitas la sitúan en **Las que elegimos los dos**. Desde una cita completada, **Foto de la cita** permite asociar una imagen o abrir la que ya existe.
 5. Para actualizar el script, guarda el código y crea una nueva versión en **Administrar implementaciones** sobre la misma implementación.
+6. La conexión HTTP v2 usa solicitudes POST con `text/plain`, sin iframe. Después de publicar la nueva versión, abre `/exec` en incógnito: debe mostrar `Álbum de Pollitos · conexión HTTP v2 lista`. Si ves el mensaje anterior, la implementación aún apunta a la versión antigua. La autenticación sigue siendo obligatoria en cada operación de datos.
 
 El navegador guarda en Drive una copia WebP de hasta 1600 px y una miniatura de hasta 320 px. El álbum carga hasta doce miniaturas por página y pide la foto grande al abrirla. El archivo privado `pollitos-indice.json` dentro de la carpeta relaciona las imágenes, títulos y huellitas. Conserva la carpeta completa al hacer una copia de seguridad.
 
