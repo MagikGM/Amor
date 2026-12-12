@@ -1,10 +1,20 @@
 # ♥ Pollitos ♥
 
-Un rinconcito para Marcos y Fany con una pregunta diaria, un álbum privado y boletitos para elegir una cita. Hecho en HTML, CSS y JavaScript, con un servidor Node.js y SQLite. El proyecto funciona sin instalar paquetes de npm.
+Un rinconcito para Marcos y Fany con una pregunta diaria, un álbum privado y boletitos para elegir una cita. La versión de GitHub Pages usa Firebase para las cuentas, el diario y las citas, y Google Drive para el álbum. La versión local se puede probar con Node.js y SQLite. El proyecto funciona sin instalar paquetes de npm.
 
 ## Diario en GitHub Pages
 
 La página usa los dos perfiles de Google registrados en `miembros`. Publica el contenido de `firestore.rules` en la pestaña Reglas de Firestore. Marcos puede empezar el diario desde su cuenta en la fecha que elija. Los sobres de prueba del calendario anterior se consultan por fecha después del estreno.
+
+## Conectar el álbum de Google Drive
+
+1. Con la cuenta propietaria de la carpeta **Álbum de Marcos y Fany**, crea un proyecto en [Google Apps Script](https://script.google.com/). Copia `scripts/Album.gs` en el archivo de código y guarda.
+2. En **Implementar → Nueva implementación**, elige **Aplicación web**. Selecciona **Ejecutar como yo** y acceso para **Cualquier persona**. Acepta los permisos para trabajar con Drive y consultar Firebase. Las operaciones de lectura y escritura requieren un token del proyecto `para-fany` y un perfil autorizado en `miembros`.
+3. Copia la URL terminada en `/exec` en `window.FANY_ALBUM_URL` dentro de `docs/config.js` y publica el cambio en GitHub Pages. Mantén el acceso general de la carpeta en **Restringido**. El servicio utiliza la carpeta con ese nombre o la crea en el primer acceso autorizado.
+4. Entra como Marcos, sube una foto y ábrela en el álbum. Desde la cuenta de Fany también debe verse. Las dos huellitas la sitúan en **Las que elegimos los dos**. Desde una cita completada, **Foto de la cita** permite asociar una imagen o abrir la que ya existe.
+5. Para actualizar el script, guarda el código y crea una nueva versión en **Administrar implementaciones** sobre la misma implementación.
+
+El navegador guarda en Drive una copia WebP de hasta 1600 px y una miniatura de hasta 320 px. El álbum carga hasta doce miniaturas por página y pide la foto grande al abrirla. El archivo privado `pollitos-indice.json` dentro de la carpeta relaciona las imágenes, títulos y huellitas. Conserva la carpeta completa al hacer una copia de seguridad.
 
 ## Abrir en Windows
 
@@ -34,7 +44,7 @@ La página usa los dos perfiles de Google registrados en `miembros`. Publica el 
 - **Álbum.** Sube una foto desde el celular o la computadora. La página la reduce antes de guardarla. Cada persona puede dejar o quitar su huellita y ver la selección común.
 - **Datos.** SQLite guarda las respuestas, las fotos, las sesiones y el hash de cada contraseña con su propia sal. Los archivos reales se almacenan en la carpeta privada `data/`, excluida de Git. Los archivos estáticos están en `docs/`. El servidor comprueba la identidad de cada solicitud y obtiene el autor de su sesión. Las sesiones caducan a los siete días. Cerrar sesión revoca el acceso de esa sesión.
 
-## Publicar con GitHub Pages
+## Alojamiento alternativo para la versión Node.js
 
 Para compartirlo entre celulares se requiere una instancia común del servidor. GitHub Pages sirve la interfaz estática de `docs/`. El servidor y su base de datos se alojan por separado.
 

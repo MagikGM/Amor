@@ -4,7 +4,7 @@ const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemo
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null;
-let stopDiary=null, cloudPlans=null;
+let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
 let state=null, view='inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
@@ -99,6 +99,7 @@ async function prepareGoogleLogin() {
     googleAccess=await import('./google-access.js');
     googleAccess.watchProfile(name=>{
       state=name?{name}:null;
+      albumPlan=null;
       selectedPlan=null;
       revealed.clear();
       if(name && $('login').open) $('login').close();
@@ -145,7 +146,7 @@ function plans(){
     (pending.length?'<button class="primary" data-pick>Que el michi elija ✧</button>':'<p>Agreguen un plan para sacar otro boleto.</p>')+'</article>'+
     '<form class="panel" id="planForm"><label>Nuevo boletito<input maxlength="100" name="title" placeholder="Ir por un helado de chocolate" required></label><button class="secondary">Guardar plan</button></form>'+
     '<article class="panel"><h3>Por hacer</h3>'+pending.map(p=>'<div class="plan"><span>'+esc(p.title)+'</span><button class="secondary" data-done="'+esc(p.id)+'">Ya fuimos ♡</button></div>').join('')+'</article>'+
-    (done.length?'<article class="panel"><h3>Citas que ya hicimos</h3>'+done.map(p=>'<div class="plan">'+esc(p.title)+(googleMode?'':'<button class="backlink" data-addphoto="'+esc(p.id)+'">'+(state.photos.some(f=>f.plan===p.id)?'Ver álbum':'Añadir foto')+'</button>')+'</div>').join('')+'</article>':'');
+    (done.length?'<article class="panel"><h3>Citas que ya hicimos</h3>'+done.map(p=>'<div class="plan">'+esc(p.title)+'<button class="backlink" data-addphoto="'+esc(p.id)+'">'+(googleMode?'Foto de la cita':state.photos.some(f=>f.plan===p.id)?'Ver álbum':'Añadir foto')+'</button></div>').join('')+'</article>':'');
 }
 function album(){
   const photos=state.photos.filter(p=>!fav || p.paws.length===2);
@@ -172,6 +173,7 @@ function render(){
   const version=++diaryViewVersion;
   if(stopDiary){stopDiary();stopDiary=null;}
   if(cloudPlans){cloudPlans.stop();cloudPlans=null;}
+  if(stopAlbum){stopAlbum();stopAlbum=null;}
   releasePhotos();
   $('session').textContent=state?state.name+' · Salir':'Entrar ↗';
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
@@ -202,8 +204,15 @@ function render(){
       }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudieron abrir las citas. Vuelve a entrar al apartado.';});
       return;
     }
-    const pending={album:'El álbum de Google Drive está pendiente de conexión.'};
-    $('content').innerHTML='<article class="panel soft"><h2>Hola, '+esc(state.name)+'</h2><p>'+pending[view]+'</p></article>';
+    const linkedPlan=albumPlan;albumPlan=null;
+    if(!window.FANY_ALBUM_URL){
+      $('content').innerHTML='<article class="panel soft"><h2>Nuestro primer recuerdo</h2><p>El álbum estará disponible cuando Marcos conecte la carpeta de Drive.</p></article>';
+      return;
+    }
+    $('content').textContent='Abriendo su álbum…';
+    import('./google-album.js').then(({openAlbum})=>{
+      if(version===diaryViewVersion)stopAlbum=openAlbum($('content'),{name:state.name,plan:linkedPlan,url:window.FANY_ALBUM_URL});
+    }).catch(error=>{if(version===diaryViewVersion)$('content').textContent=error.message || 'No se pudo abrir el álbum.';});
     return;
   }
   $('content').innerHTML=view==='diario'?diary():view==='citas'?plans():album();
@@ -228,7 +237,7 @@ async function jpeg(file){
   finally{URL.revokeObjectURL(url);}
 }
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b || b.disabled)return;
   const d=b.dataset;
   try{
     if(d.go)return go(d.go);
@@ -254,6 +263,7 @@ document.addEventListener('click',async e=>{
     if('pick' in d && googleMode){b.disabled=true;await cloudPlans.pick();return;}
     if('pick' in d){let pool=state.plans.filter(p=>!p.done);if(pool.length>1)pool=pool.filter(p=>p.id!==selectedPlan);selectedPlan=pool[Math.floor(Math.random()*pool.length)].id;return render();}
     if(d.filter){fav=d.filter==='both';return render();}
+    if(d.addphoto && googleMode){albumPlan=state.plans.find(p=>p.id===d.addphoto && p.done) || null;await go('album');return;}
     if(d.addphoto){await go('album');const form=$('photoForm');if([...form.plan.options].some(o=>o.value===d.addphoto)){$('upload').open=true;form.plan.value=d.addphoto;}return;}
     if(d.skip){if(!window.confirm('¿Guardar que prefieres pasar esta pregunta?'))return;b.disabled=true;await save('answer',{day:d.skip,skip:true});}
     if(d.done){b.disabled=true;if(googleMode)await cloudPlans.complete(d.done);else await save('done',{id:Number(d.done)});}
@@ -261,6 +271,7 @@ document.addEventListener('click',async e=>{
   }catch(err){notice(err.message);}finally{b.disabled=false;}
 });
 document.addEventListener('submit',async e=>{
+  if(e.defaultPrevented)return;
   e.preventDefault();const f=e.target, data=new FormData(f),b=e.submitter;if(b)b.disabled=true;
   try{
     if(f.id==='loginForm'){

@@ -35,3 +35,12 @@ button:focus:not(:focus-visible),#viewTitle:focus{outline:none}
   dialog[open]{animation:open-dialog .18s ease-out}
   @keyframes open-dialog{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
+
+.albumFilters{margin:16px 0}
+.albumFilters [aria-pressed=true]{background:#f8dce3;border-color:#b9818c}
+.photoOpen{display:block;width:100%;padding:0;line-height:0;border-radius:8px;overflow:hidden}
+.photoOpen img{display:block;aspect-ratio:4/3;object-fit:cover}
+.albumViewer{width:min(760px,94vw);max-height:90dvh;overflow:auto}
+.albumViewer>button{float:right;margin:0 0 8px 8px}
+.albumViewer>h3{overflow-wrap:anywhere}
+.albumViewer>img{display:block;clear:both;width:100%;max-height:68dvh;object-fit:contain;border-radius:8px}
