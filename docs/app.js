@@ -119,10 +119,13 @@ async function prepareGoogleLogin() {
   }
 }
 function prettyDay(day){return new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long',year:'numeric'});}
+function diaryHeading(content){
+  return '<div class="diaryHeading"><canvas width="200" height="138" class="cardCat" data-art="letter" aria-hidden="true"></canvas>'+content+'</div>';
+}
 function entry(d){
   const opened=d.mine || revealed.has(d.day);
-  if(!opened) return '<button class="primary" data-open="'+d.day+'">Dar vuelta a la tarjeta ♡</button>';
-  const title='<h3>'+esc(d.question)+'</h3>';
+  if(!opened) return diaryHeading('<button class="primary" data-open="'+d.day+'">Dar vuelta a la tarjeta ♡</button>');
+  const title=diaryHeading('<h3>'+esc(d.question)+'</h3>');
   if(!d.mine) return title+(d.partner?'<p class="quiet">Ya hay un sobre esperándote.</p>':'')+
     '<form data-answer="'+d.day+'"><label>Tu respuesta<textarea name="body" maxlength="1600" required></textarea></label><div class="group"><button class="primary">Cerrar mi sobre</button><button class="secondary" type="button" data-skip="'+d.day+'">Prefiero pasarla</button></div></form>';
   return title+d.answers.map(a=>'<p class="entry"><b>'+esc(a.name)+'</b><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+
@@ -130,11 +133,10 @@ function entry(d){
 }
 function diary(){
   const [day,...past]=state.days;
-  if(!day)return '<article class="panel questionCard"><canvas width="200" height="138" class="cardCat" data-art="letter" aria-hidden="true"></canvas><h3>Un diario para los dos</h3>'+(state.name==='Marcos'?'<button class="primary" data-start>Empezar nuestro diario</button>':'<p>Marcos abrirá la primera tarjeta para estrenar el diario.</p>')+'</article>';
+  if(!day)return '<article class="panel questionCard">'+diaryHeading('<h3>Un diario para los dos</h3>')+(state.name==='Marcos'?'<button class="primary" data-start>Empezar nuestro diario</button>':'<p>Marcos abrirá la primera tarjeta para estrenar el diario.</p>')+'</article>';
   const previous=(state.legacy||[]).map(d=>'<details><summary>Prueba · '+prettyDay(d.day)+'</summary><h3>'+esc(d.question)+'</h3>'+d.answers.map(a=>'<p class="entry"><strong>'+esc(a.name)+'</strong><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+'</details>').join('');
-  const cat='<canvas width="200" height="138" class="cardCat" data-art="letter" aria-hidden="true"></canvas>';
-  return '<article class="panel questionCard'+(past.length%2?' pale':'')+'">'+cat+'<small>Pregunta pendiente · '+prettyDay(day.day)+'</small><div>'+entry(day)+'</div></article>'+
-    (past.length?'<h2>Días anteriores</h2>'+past.map((d,i)=>'<details class="questionCard'+((past.length-i)%2?'':' pale')+'" data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary>'+cat+entry(d)+'</details>').join(''):'')+previous;
+  return '<article class="panel questionCard'+(past.length%2?' pale':'')+'"><small>Pregunta pendiente · '+prettyDay(day.day)+'</small><div class="diaryEntry">'+entry(day)+'</div></article>'+
+    (past.length?'<h2>Días anteriores</h2>'+past.map((d,i)=>'<details class="questionCard'+((past.length-i)%2?'':' pale')+'" data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary><div class="diaryEntry">'+entry(d)+'</div></details>').join(''):'')+previous;
 }
 function plans(){
   const pending=state.plans.filter(p=>!p.done),done=state.plans.filter(p=>p.done);
@@ -241,7 +243,13 @@ document.addEventListener('click',async e=>{
       await request('logout',{});clearSession();go('inicio');return;
     }
     if('login' in d)return login();
-    if(d.open){revealed.add(d.open);const holder=b.parentElement;if(holder.tagName==='DETAILS'){b.outerHTML=entry(state.days.find(x=>x.day===d.open));}else{holder.innerHTML=entry(state.days.find(x=>x.day===d.open));}return;}
+    if(d.open){
+      revealed.add(d.open);
+      const holder=b.closest('.diaryEntry');
+      holder.innerHTML=entry(state.days.find(x=>x.day===d.open));
+      holder.querySelectorAll('canvas[data-art]').forEach(drawCatArt);
+      return;
+    }
     if('start' in d){if(confirm('¿Abrir hoy la primera pregunta para los dos?'))await save('start-diary',{});return;}
     if('pick' in d && googleMode){b.disabled=true;await cloudPlans.pick();return;}
     if('pick' in d){let pool=state.plans.filter(p=>!p.done);if(pool.length>1)pool=pool.filter(p=>p.id!==selectedPlan);selectedPlan=pool[Math.floor(Math.random()*pool.length)].id;return render();}

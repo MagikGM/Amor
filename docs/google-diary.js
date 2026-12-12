@@ -64,6 +64,11 @@ export function openDiary(root, name) {
     canvas.dataset.art=number%2?'letter':'photo';canvas.setAttribute('aria-hidden','true');
     window.drawCatArt(canvas);return canvas;
   }
+  function diaryHeading(cat,content){
+    const row=element('div',null,'diaryHeading');
+    row.append(cat,content);
+    return row;
+  }
   function select(day){
     closeCard(); shownDay=day.id;
     const selectedVersion=version, valid=()=>active && selectedVersion===version;
@@ -72,8 +77,8 @@ export function openDiary(root, name) {
     const title=element('small','Pregunta '+data.numero+' · '+formatDay(mexicoDate.format(data.abierta.toDate())));
     const cat=catSticker(data.numero);
     const body=element('div');
-    panel.replaceChildren(cat,title,body);
-    body.append(button('Dar vuelta a la tarjeta ♡',open,'primary'));
+    panel.replaceChildren(title,body);
+    body.append(diaryHeading(cat,button('Dar vuelta a la tarjeta ♡',open,'primary')));
     if(day.id!==current?.turno && known.has(current?.turno))body.append(button('Volver a la pregunta actual',()=>select(known.get(current.turno))));
     function open(){
       const question=element('h3',day.data().pregunta);
@@ -88,7 +93,7 @@ export function openDiary(root, name) {
       const actions=element('div',null,'group');actions.append(submit,skip);
       form.append(label,actions); form.hidden=true;
       const answers=element('div');
-      body.replaceChildren(question,status,form,answers);
+      body.replaceChildren(diaryHeading(cat,question),status,form,answers);
       const receipts=new Map();
       let update=0, sending=false;
       const ref=(type,who)=>doc(day.ref,type,who);
@@ -212,7 +217,7 @@ export function openDiary(root, name) {
   function waiting(){
     panel.className='panel questionCard';
     const cat=catSticker(1), title=element('h3','Un diario para los dos');
-    panel.replaceChildren(cat,title,element('p',name==='Marcos'?'La primera pregunta se abrirá cuando tú decidas.':'Marcos abrirá la primera tarjeta para estrenar el diario.'));
+    panel.replaceChildren(diaryHeading(cat,title),element('p',name==='Marcos'?'La primera pregunta se abrirá cuando tú decidas.':'Marcos abrirá la primera tarjeta para estrenar el diario.'));
     if(name==='Marcos'){
       panel.append(button('Empezar nuestro diario',async()=>{
         if(confirm('¿Abrir hoy la primera pregunta para los dos?'))await createTurn(true);
