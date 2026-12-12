@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function correo() {
+      return request.auth.token.email.lower();
+    }
+
+    function usaGoogle() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function perfil() {
+      return get(/databases/$(database)/documents/miembros/$(correo())).data.nombre;
+    }
+
+    function esMiembro() {
+      return usaGoogle() && perfil() in ['Marcos', 'Fany'];
+    }
+
+    match /miembros/{email} {
+      // Los perfiles se administran desde la consola.
+      allow get: if usaGoogle() && correo() == email && esMiembro();
+    }
+
+    match /preguntas/{dia} {
+      // El calendario lo prepara el administrador. La hora de apertura
+      // es una marca de tiempo de Firestore.
+      allow read: if esMiembro() && resource.data.abreEn <= request.time;
+
+      function abierta() {
+        return get(/databases/$(database)/documents/preguntas/$(dia)).data.abreEn <= request.time;
+      }
+
+      function miSobreExiste() {
+        let nombre = perfil();
+        return exists(/databases/$(database)/documents/preguntas/$(dia)/sobres/$(nombre));
+      }
+
+      function esMiEntrega(autor) {
+        return esMiembro() && abierta() && autor == perfil();
+      }
+
+      match /sobres/{autor} {
+        allow get: if esMiembro() && abierta()
+          && (autor == perfil() || miSobreExiste());
+
+        // La interfaz crea el sobre y su acuse en un solo lote.
+        // Una respuesta nula significa que la persona prefirió pasar.
+        allow create: if esMiEntrega(autor)
+          && request.resource.data.keys().hasOnly(['respuesta'])
+          && (request.resource.data.respuesta == null ||
+              (request.resource.data.respuesta is string
+               && request.resource.data.respuesta.size() > 0
+               && request.resource.data.respuesta.size() <= 1600))
+          && getAfter(/databases/$(database)/documents/preguntas/$(dia)/entregas/$(autor)).data.enviada == true;
+      }
+
+      match /entregas/{autor} {
+        // El acuse permite mostrar que hay un sobre sin revelar el texto.
+        allow get: if esMiembro() && abierta();
+        allow create: if esMiEntrega(autor)
+          && request.resource.data.keys().hasOnly(['enviada'])
+          && request.resource.data.enviada == true
+          && getAfter(/databases/$(database)/documents/preguntas/$(dia)/sobres/$(autor)).data.keys().hasAll(['respuesta']);
+      }
+    }
+  }
+}
