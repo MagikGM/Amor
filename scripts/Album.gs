@@ -78,8 +78,12 @@ function ficha_(p) {
   return {id:p.id,title:p.title,plan:p.plan,paws:p.paws,created:p.created};
 }
 
-function datosImagen_(id) {
-  const blob=DriveApp.getFileById(id).getBlob();
+function datosImagen_(id,carpeta) {
+  const file=DriveApp.getFileById(id), parents=file.getParents();
+  if(file.isTrashed() || file.getMimeType()!=='image/webp' || !parents.hasNext() || parents.next().getId()!==carpeta.getId()) {
+    throw Error('La imagen ya no está disponible en la carpeta del álbum.');
+  }
+  const blob=file.getBlob();
   return 'data:image/webp;base64,'+Utilities.base64Encode(blob.getBytes());
 }
 
@@ -121,17 +125,17 @@ function album(token,accion,datos) {
       return ficha_(p);
     });
   }
-  const {rows}=conBloqueo_(archivos_);
+  const {rows,carpeta}=conBloqueo_(archivos_);
   if(accion==='cita')return fichaOpcional_(rows.find(r=>r.plan===datos.plan));
   if(accion==='foto'){
     const p=rows.find(r=>r.id===datos.id);
     if(!p)throw Error('Recuerdo no encontrado.');
-    return {photo:ficha_(p),image:datosImagen_(p.image)};
+    return {photo:ficha_(p),image:datosImagen_(p.image,carpeta)};
   }
   const filtered=datos.both?rows.filter(p=>p.paws.length===2):rows;
   const start=datos.after?filtered.findIndex(p=>p.id===datos.after)+1:0;
   const page=filtered.slice(start,start+12);
-  return {photos:page.map(p=>Object.assign(ficha_(p),{thumb:datosImagen_(p.thumb)})),
+  return {photos:page.map(p=>Object.assign(ficha_(p),{thumb:datosImagen_(p.thumb,carpeta)})),
     next:start+page.length<filtered.length && page.length?page[page.length-1].id:null};
 }
 function fichaOpcional_(row){return row?ficha_(row):null;}
