@@ -1,5 +1,7 @@
 // Ilustraciones originales del gatito fresa y el gatito arándano.
-for (const canvas of document.querySelectorAll('canvas[data-art]')) {
+function drawCatArt(canvas) {
+  if(canvas.dataset.drawn)return;
+  canvas.dataset.drawn='1';
   const c=canvas.getContext('2d'), w=canvas.width, h=canvas.height;
   canvas.width=w*2; canvas.height=h*2; c.scale(2,2);
   const ink='#4b393a';
@@ -50,3 +52,5 @@ for (const canvas of document.querySelectorAll('canvas[data-art]')) {
   }
 }
 
+
+document.querySelectorAll('canvas[data-art]').forEach(drawCatArt);

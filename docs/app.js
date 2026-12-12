@@ -28,18 +28,52 @@ async function request(path,body,photo=false){
 }
 const dateFmt=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long',weekday:'long'});
 const start=Date.parse('2026-06-01T13:30:00-06:00');
+function elapsed(now){
+  const instant=Math.max(start,now.getTime()), date=new Date(instant);
+  let months=(date.getUTCFullYear()-2026)*12+date.getUTCMonth()-5;
+  const anniversary=m=>Date.UTC(2026,5+m,1,19,30);
+  if(instant<anniversary(months))months--;
+  const sec=Math.floor((instant-anniversary(months))/1000);
+  return [months,Math.floor(sec/86400),Math.floor(sec/3600)%24,Math.floor(sec/60)%60,sec%60];
+}
 function clock(){
-  const now=new Date(), total=Math.max(0,Math.floor((now-start)/1000));
-  const values=[Math.floor(total/86400),Math.floor(total/3600)%24,Math.floor(total/60)%60,total%60];
-  $('clock').innerHTML=['días','horas','min','seg'].map((label,i)=>'<span><strong>'+String(values[i]).padStart(2,'0')+'</strong><small>'+label+'</small></span>').join('');
+  const now=new Date(), values=elapsed(now);
+  $('clock').innerHTML=['meses','días','horas','min','seg'].map((label,i)=>'<span><strong>'+String(values[i]).padStart(2,'0')+'</strong><small>'+label+'</small></span>').join('');
   $('date').textContent=dateFmt.format(now);
 }
 clock();setInterval(clock,1000);
-function go(next){
-  view=Object.hasOwn(sectionNames,next)?next:'inicio';
+const nicknames=['solecito','mi vida','bombon','mi amor','amor','chocolatito','bebe','pollita','chikilla','pequeña','corazon','amor mio'];
+let unusedNames=[];
+function changeNickname(){
+  if(document.hidden || view!=='inicio')return;
+  const label=$('nickname');
+  if(!unusedNames.length)unusedNames=nicknames.slice();
+  const options=unusedNames.filter(n=>n!==label.textContent);
+  const pool=options.length?options:unusedNames;
+  const next=pool[Math.floor(Math.random()*pool.length)];
+  unusedNames.splice(unusedNames.indexOf(next),1);label.textContent=next;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) label.animate([{opacity:.15},{opacity:1}],{duration:380});
+}
+changeNickname();setInterval(changeNickname,6500);
+let transitionId=0, animation;
+async function go(next){
+  const destination=Object.hasOwn(sectionNames,next)?next:'inicio';
+  const id=++transitionId;
+  animation?.cancel();
+  if(destination===view){render();return;}
+  const main=document.querySelector('main');
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(motion){
+    animation=main.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-5px)'}],{duration:115,easing:'ease-in',fill:'both'});
+    try{await animation.finished;}catch{return;}
+    if(id!==transitionId)return;
+    animation.cancel();
+  }
+  view=destination;
   render();
   if(view!=='inicio') $('viewTitle').focus({preventScroll:true});
   window.scrollTo(0,0);
+  if(motion)animation=main.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
   if(token) refresh();
 }
 function login(){ $('loginError').textContent='';$('login').showModal(); }
@@ -95,8 +129,11 @@ function entry(d){
 }
 function diary(){
   const [day,...past]=state.days;
-  return '<article class="panel soft"><small>La pregunta de hoy · '+prettyDay(day.day)+'</small><div>'+entry(day)+'</div></article>'+
-    (past.length?'<h2>Días anteriores</h2>'+past.map(d=>'<details data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary>'+entry(d)+'</details>').join(''):'');
+  if(!day)return '<article class="panel questionCard"><canvas width="200" height="138" class="cardCat" data-art="letter" aria-hidden="true"></canvas><h3>Un diario para los dos</h3>'+(state.name==='Marcos'?'<button class="primary" data-start>Empezar nuestro diario</button>':'<p>Marcos abrirá la primera tarjeta para estrenar el diario.</p>')+'</article>';
+  const previous=(state.legacy||[]).map(d=>'<details><summary>Prueba · '+prettyDay(d.day)+'</summary><h3>'+esc(d.question)+'</h3>'+d.answers.map(a=>'<p class="entry"><strong>'+esc(a.name)+'</strong><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+'</details>').join('');
+  const cat='<canvas width="200" height="138" class="cardCat" data-art="letter" aria-hidden="true"></canvas>';
+  return '<article class="panel questionCard'+(past.length%2?' pale':'')+'">'+cat+'<small>Pregunta pendiente · '+prettyDay(day.day)+'</small><div>'+entry(day)+'</div></article>'+
+    (past.length?'<h2>Días anteriores</h2>'+past.map((d,i)=>'<details class="questionCard'+((past.length-i)%2?'':' pale')+'" data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary>'+cat+entry(d)+'</details>').join(''):'')+previous;
 }
 function plans(){
   const pending=state.plans.filter(p=>!p.done),done=state.plans.filter(p=>p.done);
@@ -140,6 +177,7 @@ function render(){
     return;
   }
   $('content').innerHTML=view==='diario'?diary():view==='citas'?plans():album();
+  $('content').querySelectorAll('canvas[data-art]').forEach(drawCatArt);
   for(const img of document.querySelectorAll('[data-photo]')){
     request('photos/'+img.dataset.photo,undefined,true).then(blob=>{
       if(!img.isConnected)return;const url=URL.createObjectURL(blob);urls.add(url);img.src=url;
@@ -176,9 +214,10 @@ document.addEventListener('click',async e=>{
     }
     if('login' in d)return login();
     if(d.open){revealed.add(d.open);const holder=b.parentElement;if(holder.tagName==='DETAILS'){b.outerHTML=entry(state.days.find(x=>x.day===d.open));}else{holder.innerHTML=entry(state.days.find(x=>x.day===d.open));}return;}
+    if('start' in d){if(confirm('¿Abrir hoy la primera pregunta para los dos?'))await save('start-diary',{});return;}
     if('pick' in d){let pool=state.plans.filter(p=>!p.done);if(pool.length>1)pool=pool.filter(p=>p.id!==selectedPlan);selectedPlan=pool[Math.floor(Math.random()*pool.length)].id;return render();}
     if(d.filter){fav=d.filter==='both';return render();}
-    if(d.addphoto){go('album');const form=$('photoForm');if([...form.plan.options].some(o=>o.value===d.addphoto)){$('upload').open=true;form.plan.value=d.addphoto;}return;}
+    if(d.addphoto){await go('album');const form=$('photoForm');if([...form.plan.options].some(o=>o.value===d.addphoto)){$('upload').open=true;form.plan.value=d.addphoto;}return;}
     if(d.skip){if(!window.confirm('¿Guardar que prefieres pasar esta pregunta?'))return;b.disabled=true;await save('answer',{day:d.skip,skip:true});}
     if(d.done){b.disabled=true;await save('done',{id:Number(d.done)});}
     if(d.paw){b.disabled=true;await save('paw',{id:Number(d.paw),on:b.getAttribute('aria-pressed')!=='true'});}

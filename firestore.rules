@@ -24,46 +24,70 @@ service cloud.firestore {
       allow get: if usaGoogle() && correo() == email && esMiembro();
     }
 
+    function control() {
+      return /databases/$(database)/documents/estado/diario;
+    }
+    function diaMexico(t) {
+      return (t - duration.value(6, 'h')).date();
+    }
+    function entregadoAntes(id, quien) {
+      let entrega = get(/databases/$(database)/documents/turnos/$(id)/entregas/$(quien));
+      return diaMexico(entrega.data.cuando) < diaMexico(request.time);
+    }
+    function nuevoTurno(n) {
+      let d = request.resource.data;
+      let target = /databases/$(database)/documents/turnos/$(d.turno);
+      return d.keys().hasOnly(['turno','numero','abierta','usadas'])
+        && d.turno is string && d.turno.matches('[A-Za-z0-9]{20}')
+        && d.numero == n && d.abierta == request.time
+        && d.usadas is list && d.usadas.size() > 0 && d.usadas.size() <= 4096
+        && !exists(target) && getAfter(target).data.numero == n;
+    }
+    match /estado/diario {
+      allow get: if esMiembro();
+      allow create: if esMiembro() && perfil() == 'Marcos' && nuevoTurno(1);
+      allow update: if esMiembro() && nuevoTurno(resource.data.numero + 1)
+        && entregadoAntes(resource.data.turno, 'Marcos')
+        && entregadoAntes(resource.data.turno, 'Fany');
+    }
+    match /turnos/{id} {
+      allow read: if esMiembro();
+      allow create: if esMiembro()
+        && request.resource.data.keys().hasOnly(['pregunta','numero','abierta'])
+        && request.resource.data.pregunta is string && request.resource.data.pregunta.size() > 0
+        && request.resource.data.pregunta.size() <= 500
+        && request.resource.data.abierta == request.time
+        && getAfter(control()).data.turno == id
+        && getAfter(control()).data.numero == request.resource.data.numero;
+
+      function miTurno(quien) {
+        return esMiembro() && perfil() == quien && get(control()).data.turno == id;
+      }
+      match /sobres/{quien} {
+        allow get: if esMiembro() && (perfil() == quien ||
+          exists(/databases/$(database)/documents/turnos/$(id)/sobres/$(perfil())));
+        allow create: if miTurno(quien) && request.resource.data.keys().hasOnly(['respuesta'])
+          && (request.resource.data.respuesta == null || (request.resource.data.respuesta is string
+            && request.resource.data.respuesta.size() > 0 && request.resource.data.respuesta.size() <= 1600))
+          && getAfter(/databases/$(database)/documents/turnos/$(id)/entregas/$(quien)).data.cuando == request.time;
+      }
+      match /entregas/{quien} {
+        allow get: if esMiembro();
+        allow create: if miTurno(quien) && request.resource.data.keys().hasOnly(['enviada','cuando'])
+          && request.resource.data.enviada == true && request.resource.data.cuando == request.time
+          && getAfter(/databases/$(database)/documents/turnos/$(id)/sobres/$(quien)).data.keys().hasAll(['respuesta']);
+      }
+    }
+    // Las pruebas anteriores se pueden consultar por fecha si se dejó algún sobre.
     match /preguntas/{dia} {
-      // El calendario lo prepara el administrador. La hora de apertura
-      // es una marca de tiempo de Firestore.
-      allow read: if esMiembro() && resource.data.abreEn <= request.time;
-
-      function abierta() {
-        return get(/databases/$(database)/documents/preguntas/$(dia)).data.abreEn <= request.time;
+      function haySobre() {
+        return exists(/databases/$(database)/documents/preguntas/$(dia)/sobres/Marcos)
+          || exists(/databases/$(database)/documents/preguntas/$(dia)/sobres/Fany);
       }
-
-      function miSobreExiste() {
-        let nombre = perfil();
-        return exists(/databases/$(database)/documents/preguntas/$(dia)/sobres/$(nombre));
-      }
-
-      function esMiEntrega(autor) {
-        return esMiembro() && abierta() && autor == perfil();
-      }
-
-      match /sobres/{autor} {
-        allow get: if esMiembro() && abierta()
-          && (autor == perfil() || miSobreExiste());
-
-        // La interfaz crea el sobre y su acuse en un solo lote.
-        // Una respuesta nula significa que la persona prefirió pasar.
-        allow create: if esMiEntrega(autor)
-          && request.resource.data.keys().hasOnly(['respuesta'])
-          && (request.resource.data.respuesta == null ||
-              (request.resource.data.respuesta is string
-               && request.resource.data.respuesta.size() > 0
-               && request.resource.data.respuesta.size() <= 1600))
-          && getAfter(/databases/$(database)/documents/preguntas/$(dia)/entregas/$(autor)).data.enviada == true;
-      }
-
-      match /entregas/{autor} {
-        // El acuse permite mostrar que hay un sobre sin revelar el texto.
-        allow get: if esMiembro() && abierta();
-        allow create: if esMiEntrega(autor)
-          && request.resource.data.keys().hasOnly(['enviada'])
-          && request.resource.data.enviada == true
-          && getAfter(/databases/$(database)/documents/preguntas/$(dia)/sobres/$(autor)).data.keys().hasAll(['respuesta']);
+      allow get: if esMiembro() && haySobre();
+      match /sobres/{quien} {
+        allow get: if esMiembro() && (quien == perfil()
+          || exists(/databases/$(database)/documents/preguntas/$(dia)/sobres/$(perfil())));
       }
     }
   }

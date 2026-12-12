@@ -1,6 +1,10 @@
-# Para Fany
+# ♥ Pollitos ♥
 
 Un rinconcito para Marcos y Fany con una pregunta diaria, un álbum privado y boletitos para elegir una cita. Hecho en HTML, CSS y JavaScript, con un servidor Node.js y SQLite. El proyecto funciona sin instalar paquetes de npm.
+
+## Diario en GitHub Pages
+
+La página usa los dos perfiles de Google registrados en `miembros`. Publica el contenido de `firestore.rules` en la pestaña Reglas de Firestore. Marcos puede empezar el diario desde su cuenta en la fecha que elija. Los sobres de prueba del calendario anterior se consultan por fecha después del estreno.
 
 ## Abrir en Windows
 
@@ -24,7 +28,7 @@ Un rinconcito para Marcos y Fany con una pregunta diaria, un álbum privado y bo
 ## Cómo funciona
 
 - **Contador.** El inicio está fijado al 1 de junio de 2026 a las 13:30, hora de Ciudad de México. La portada muestra el tiempo transcurrido y lo actualiza cada segundo.
-- **Diario.** La primera tarjeta se activa al crear las cuentas. Desde entonces se habilita una tarjeta por fecha en Ciudad de México. Las de días anteriores siguen disponibles. El servidor conserva el calendario y elige las preguntas futuras al llegar el día. El banco inicial tiene 36 preguntas y puede volver a usarlas después de varias semanas. Puedes ampliar el banco en `questions.mjs`.
+- **Diario.** Marcos abre la primera pregunta con «Empezar nuestro diario». Una tarjeta espera los dos sobres. La siguiente se abre a partir de la siguiente medianoche de Ciudad de México después del último sobre, cuando se consulta el diario. El banco de 216 preguntas se recorre por rondas sin repetir. El texto de las preguntas está en `docs/preguntas.mjs`.
 - **Sobres.** Cada cuenta registra una sola respuesta por pregunta. El servidor devuelve a cada persona su propio texto y la existencia del otro sobre. Entrega ambos textos cuando las dos personas han respondido. «Prefiero pasarla» guarda esa decisión como respuesta. El diario comprueba periódicamente si llegó el otro sobre.
 - **Citas.** Cada uno puede agregar boletos. El michi elige un plan pendiente y «Ya fuimos» lo marca para ambos. Una cita completada admite un recuerdo asociado.
 - **Álbum.** Sube una foto desde el celular o la computadora. La página la reduce antes de guardarla. Cada persona puede dejar o quitar su huellita y ver la selección común.

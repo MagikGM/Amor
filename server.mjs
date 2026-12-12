@@ -12,6 +12,8 @@ mkdirSync(data, { recursive: true });
 const db = new DatabaseSync(join(data, 'diario.sqlite'));
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY CHECK(name IN ('Marcos','Fany')),salt TEXT,hash BLOB);
+CREATE TABLE IF NOT EXISTS turnos(day TEXT PRIMARY KEY,question TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sobres(day TEXT,name TEXT,body TEXT,enviado TEXT NOT NULL,PRIMARY KEY(day,name));
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,name TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS days(day TEXT PRIMARY KEY,question TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS answers(day TEXT,name TEXT,body TEXT,PRIMARY KEY(day,name));
@@ -39,7 +41,6 @@ if (process.argv.includes('--setup')) {
       run('INSERT INTO users VALUES(?,?,?)',name,salt,scryptSync(password,salt,64));
       return {name,password};
     });
-    run('INSERT INTO days VALUES(?,?)',today(),questions[0]);
     for (const plan of ['Un helado y una caminata','Noche de pizza hecha por nosotros','Volver al lugar de nuestra primera foto']) run('INSERT INTO plans(title) VALUES(?)',plan);
     return logins;
   });
@@ -49,31 +50,30 @@ if (process.argv.includes('--setup')) {
   process.exit();
 }
 if (!one('SELECT name FROM users')) throw Error('Primero ejecuta node server.mjs --setup.');
+function openTurn(day) {
+  const count=one('SELECT count(*) AS n FROM turnos').n;
+  const inRound=count%questions.length;
+  const previous=all('SELECT question FROM turnos ORDER BY day DESC LIMIT ?',inRound || 1);
+  const choices=questions.filter(q=>!previous.some(row=>row.question===q));
+  run('INSERT INTO turnos VALUES(?,?)',day,choices[randomInt(choices.length)]);
+}
 function ensureDays() {
-  const end = today();
-  const last = one('SELECT max(day) AS day FROM days').day;
-  if (last >= end) return;
-  atomic(() => {
-    let day = one('SELECT max(day) AS day FROM days').day;
-    let recent = all('SELECT question FROM days ORDER BY day DESC LIMIT ?',questions.length-1).map(r => r.question);
-    while (day < end) {
-      const d = new Date(day+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+1);
-      day = d.toISOString().slice(0,10);
-      const choices = questions.filter(q => !recent.slice(0,Math.floor(questions.length * .75)).includes(q));
-      const q = choices[randomInt(choices.length)];
-      run('INSERT INTO days VALUES(?,?)',day,q);
-      recent = [q,...recent].slice(0,questions.length-1);
-    }
+  atomic(()=>{
+    const last=one('SELECT day FROM turnos ORDER BY day DESC LIMIT 1');
+    if(!last || last.day>=today())return;
+    const completed=one('SELECT count(*) AS n,max(enviado) AS last FROM sobres WHERE day=?',last.day);
+    if(completed.n===2 && completed.last<today())openTurn(today());
   });
 }
-function diary(name) {
-  const rows = all('SELECT day,name,body FROM answers');
+function diary(name,legacy=false) {
+  const rows = all(legacy?'SELECT day,name,body FROM answers':'SELECT day,name,body FROM sobres');
   const entries = new Map();
   for (const row of rows) {
     if (!entries.has(row.day)) entries.set(row.day,[]);
     entries.get(row.day).push({name:row.name,body:row.body});
   }
-  return all('SELECT * FROM days WHERE day<=? ORDER BY day DESC',today()).map(d => {
+  const days=legacy?'SELECT * FROM days WHERE day<=? AND EXISTS (SELECT 1 FROM answers WHERE answers.day=days.day) ORDER BY day DESC':'SELECT * FROM turnos WHERE day<=? ORDER BY day DESC';
+  return all(days,today()).map(d => {
     const a = entries.get(d.day) || [];
     return {...d, mine:a.some(r=>r.name===name), partner:a.some(r=>r.name!==name),
       answers:a.filter(r=>a.length===2 || r.name===name)};
@@ -83,7 +83,7 @@ function state(name) {
   ensureDays();
   const photos = all('SELECT id,title,plan FROM photos ORDER BY id DESC');
   const paws = all('SELECT * FROM paws');
-  return {name,today:today(),days:diary(name),plans:all('SELECT * FROM plans ORDER BY id DESC'),
+  return {name,today:today(),days:diary(name),legacy:diary(name,true),plans:all('SELECT * FROM plans ORDER BY id DESC'),
     photos:photos.map(p=>({...p,paws:paws.filter(r=>r.photo===p.id).map(r=>r.name)}))};
 }
 const allowedOrigin = process.env.FRONTEND_ORIGIN || '';
@@ -163,11 +163,14 @@ const server = http.createServer(async(req,res)=>{
     if (method!=='POST') fail(404,'No encontramos esa página.');
     if (path==='/api/logout') {run('DELETE FROM sessions WHERE hash=?',digest(token));return send({ok:true});}
     const b=await json(req,path==='/api/photos'?3000000:10000);
-    if (path==='/api/answer') {
+    if (path==='/api/start-diary') {
+      if(name!=='Marcos')fail(403,'Marcos puede abrir el diario.');
+      atomic(()=>{if(!one('SELECT day FROM turnos LIMIT 1'))openTurn(today());});
+    } else if (path==='/api/answer') {
       ensureDays();
-      if (!one('SELECT day FROM days WHERE day=? AND day<=?',field(b.day,10),today())) fail(400,'Esa pregunta aún no está disponible.');
+      if (!one('SELECT day FROM turnos WHERE day=? AND day<=?',field(b.day,10),today())) fail(400,'Esa pregunta aún no está disponible.');
       const body=b.skip===true ? null : field(b.body,1600);
-      if (!run('INSERT OR IGNORE INTO answers VALUES(?,?,?)',b.day,name,body).changes) fail(409,'Ya guardaste tu respuesta.');
+      if (!run('INSERT OR IGNORE INTO sobres VALUES(?,?,?,?)',b.day,name,body,today()).changes) fail(409,'Ya guardaste tu respuesta.');
     } else if (path==='/api/plans') {
       run('INSERT INTO plans(title) VALUES(?)',field(b.title,100));
     } else if (path==='/api/done') {
