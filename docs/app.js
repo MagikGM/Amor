@@ -4,6 +4,8 @@ const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemo
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null;
+let stopDiary=null;
+let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
 let state=null, view='inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
 const urls=new Set();
@@ -112,6 +114,8 @@ function album(){
     (photos.length?'<div class="photoGrid">'+photos.map(p=>'<article><img data-photo="'+p.id+'" alt="'+esc(p.title)+'"><h3>'+esc(p.title)+'</h3><p>'+p.paws.map(n=>n==='Fany'?'🌸 Fany':'🫐 Marcos').join(' · ')+'</p><button class="secondary" data-paw="'+p.id+'" aria-pressed="'+p.paws.includes(state.name)+'">'+(p.paws.includes(state.name)?'Quitar mi huellita':'Dejar mi huellita 🐾')+'</button></article>').join('')+'</div>':'<p class="panel">'+(fav?'Aquí aparecerán las fotos que ambos elijan.':'Su álbum empieza con la primera foto que guarden juntos.')+'</p>');
 }
 function render(){
+  const version=++diaryViewVersion;
+  if(stopDiary){stopDiary();stopDiary=null;}
   releasePhotos();
   $('session').textContent=state?state.name+' · Salir':'Entrar ↗';
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
@@ -124,7 +128,14 @@ function render(){
     $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
   }
   if(googleMode){
-    const pending={diario:'Estamos preparando la primera pregunta del diario.',album:'El álbum de Google Drive está pendiente de conexión.',citas:'Los boletitos estarán disponibles al conectar las citas.'};
+    if(view==='diario'){
+      $('content').textContent='Abriendo el diario…';
+      import('./google-diary.js').then(({openDiary})=>{
+        if(version===diaryViewVersion)stopDiary=openDiary($('content'),state.name);
+      }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir el diario. Recarga la página.';});
+      return;
+    }
+    const pending={album:'El álbum de Google Drive está pendiente de conexión.',citas:'Los boletitos estarán disponibles al conectar las citas.'};
     $('content').innerHTML='<article class="panel soft"><h2>Hola, '+esc(state.name)+'</h2><p>'+pending[view]+'</p></article>';
     return;
   }
