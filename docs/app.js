@@ -300,7 +300,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b || b.disabled)return;
   const d=b.dataset;
   try{
-    if(d.go){gameEntry=d.go==='juegos'&&d.game==='nota'?'nota':null;return go(d.go);}
+    if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria'].includes(d.game)?d.game:null;return go(d.go);}
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
       if(googleMode){

@@ -1,5 +1,5 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
-import {getFirestore,doc,collection,onSnapshot,runTransaction,setDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
+import {getFirestore,doc,collection,onSnapshot,runTransaction,setDoc,deleteDoc,serverTimestamp,query,orderBy,limit,updateDoc,deleteField} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 const BANK={probable:["¿Quién es más probable que se quede dormido durante una película?","¿Quién es más probable que se coma las papitas del otro?","¿Quién es más probable que organice una cita sorpresa?","¿Quién es más probable que se ría en un momento inoportuno?","¿Quién es más probable que guarde todos los boletitos de sus citas?","¿Quién es más probable que se pierda aunque lleve el GPS?","¿Quién es más probable que empiece a bailar sin música?","¿Quién es más probable que mande un mensaje de buenos días primero?","¿Quién es más probable que adopte otro gatito?","¿Quién es más probable que se emocione por un postre?","¿Quién es más probable que haga mil fotos en una salida?","¿Quién es más probable que quiera quedarse cinco minutos más abrazados?","¿Quién es más probable que invente un nuevo apodo?","¿Quién es más probable que cante a todo pulmón en el coche?","¿Quién es más probable que compre un regalito sin motivo?","¿Quién es más probable que quiera repetir su cita favorita?","¿Quién es más probable que se quede viendo memes hasta tarde?","¿Quién es más probable que haga una receta nueva?","¿Quién es más probable que recuerde un detalle pequeñito de una cita?","¿Quién es más probable que proponga un viaje espontáneo?","¿Quién es más probable que haga una playlist para el otro?","¿Quién es más probable que quiera una noche de películas?","¿Quién es más probable que improvise un picnic?","¿Quién es más probable que haga un dibujo para el otro?","¿Quién es más probable que se ponga sentimental con una canción?","¿Quién es más probable que quiera compartir el último bocado?","¿Quién es más probable que prepare el desayuno para los dos?","¿Quién es más probable que recuerde una broma de hace meses?","¿Quién es más probable que decore todo para Navidad?","¿Quién es más probable que se invente un juego para pasar el rato?"],prefieres:[["Una tarde de picnic","Una noche de películas"],["Viajar a la playa","Viajar a un bosque"],["Cocinar juntos","Salir a probar un restaurante"],["Un abrazo larguísimo","Muchos besitos"],["Una carta escrita a mano","Una playlist dedicada"],["Ver el amanecer juntos","Ver las estrellas juntos"],["Una cita sorpresa","Planear la cita juntos"],["Helado","Pastel de chocolate"],["Una tarde de videojuegos","Una tarde de juegos de mesa"],["Pijamada con películas","Salir a caminar de noche"],["Un viaje espontáneo","Un viaje bien planeado"],["Adoptar un gatito","Adoptar un perrito"],["Fotos espontáneas","Fotos con poses divertidas"],["Hacer una manualidad","Pintar un cuadro juntos"],["Un concierto","Una feria"],["Desayuno en cama","Cena a la luz de las velas"],["Un día sin celular juntos","Un maratón de series juntos"],["Un regalo hecho a mano","Una experiencia sorpresa"],["Cafecito en lluvia","Heladito en el sol"],["Una casita en el bosque","Un departamento con vista a la ciudad"],["Pizza","Tacos"],["Un paseo en bici","Un paseo a pie"],["Una comedia romántica","Una película de aventuras"],["Aprender a bailar juntos","Aprender a cocinar juntos"],["Un álbum impreso","Un video de recuerdos"],["Una cita elegante","Una cita en pijama"],["Una tarde en una librería","Una tarde en una cafetería"],["Un ramo de flores","Una cajita de dulces"],["Una noche de karaoke","Una tarde de dibujo"],["Repetir nuestra primera cita","Inventar una tradición nueva"]]};
 const INFO={nota:['✎','Dibujitos','Un pequeño estudio para pintar y enviarse cariño.'],probable:['👀','¿Quién es más probable que…?','Elijan a uno de los dos y descubran si coinciden.'],prefieres:['💞','¿Qué prefieres?','Dos opciones, dos respuestas y una sorpresa.']};
 const $el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -12,40 +12,36 @@ function photo(data){
   if(typeof data?.image!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data.image)||data.image.length>350000)return null;
   const img=$el('img',null,'notePicture');img.alt='Dibujito de tu pareja';img.src=data.image;return img;
 }
-function when(data){const ms=data?.updated?.toMillis?.();return ms?new Date(ms).toLocaleString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';}
+function when(data){const ms=data?.updated?.toMillis?.();return ms?new Date(ms).toLocaleString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'';}
+const seenMemory=new Map();
+function seen(name){try{return Number(localStorage.getItem('pollitos.note.seen.'+name)||seenMemory.get(name)||0);}catch{return seenMemory.get(name)||0;}}
+function markSeen(name,data){const ms=data?.updated?.toMillis?.()||0;if(ms<=seen(name))return;seenMemory.set(name,ms);try{localStorage.setItem('pollitos.note.seen.'+name,String(ms));}catch{}}
 export function openNoteHome(root,name){
-  let active=true;const uid=getAuth().currentUser?.uid;
-  const stop=onSnapshot(doc(getFirestore(),'dibujitos',partner(name)),{includeMetadataChanges:true},snap=>{
-    if(!active||getAuth().currentUser?.uid!==uid||!fresh(snap))return;
-    root.replaceChildren();const pic=photo(snap.data());
-    root.hidden=false;
-    root.append($el('h2',pic?'Un dibujito de tu '+nick(partner(name))+' ♡':'Dibujitos para los dos ♡'));
-    if(pic)root.append(pic,$el('p',when(snap.data()),'quiet'));
-    else root.append($el('p','Un papelito en blanco, un poquito de amor.','quiet'));
-    const b=$el('button','Crear un dibujito ↗','secondary');b.type='button';b.dataset.go='juegos';b.dataset.game='nota';root.append(b);
-  },()=>{if(active)root.hidden=true;});
-  return ()=>{active=false;stop();};
+ let active=true;const uid=getAuth().currentUser?.uid;
+ const stop=onSnapshot(doc(getFirestore(),'dibujitos',partner(name)),{includeMetadataChanges:true},snap=>{
+  if(!active||getAuth().currentUser?.uid!==uid||!fresh(snap))return;
+  root.replaceChildren();const data=snap.data(),pic=photo(data);
+  if(!pic||(data.updated?.toMillis?.()||0)<=seen(name)){root.hidden=true;return;}
+  root.hidden=false;root.append($el('h2','¡Un dibujito nuevo de tu '+nick(partner(name))+'! ♡'),pic,$el('p',when(data),'quiet'));
+  const row=$el('div',null,'group'),open=$el('button','Ver galería ↗','secondary');open.type='button';open.dataset.go='juegos';open.dataset.game='galeria';
+  row.append(open,btn('Marcar como visto','secondary',()=>{markSeen(name,data);root.hidden=true;root.replaceChildren();}));root.append(row);
+ },()=>{if(active)root.hidden=true;});
+ return ()=>{active=false;stop();};
 }
 export function openGames(root,name,entry=null){
-  const db=getFirestore(),uid=getAuth().currentUser?.uid;
-  let active=true,cleanup=null;
-  const valid=()=>active&&getAuth().currentUser?.uid===uid;
-  function close(){cleanup?.();cleanup=null;}
-  function menu(){
-    close();root.replaceChildren($el('p','Un ratito para reír, conocerse y mandarse cariño.','quiet'));
-    const grid=$el('div',null,'gameList');
-    for(const [id,[icon,title,description]] of Object.entries(INFO)){
-      const b=btn(null,'gameTile',()=>open(id));
-      const words=$el('span');words.append($el('b',title),$el('small',description));b.append($el('span',icon,'gameIcon'),words);grid.append(b);
-    }
-    root.append(grid);
-  }
-  function open(id){
-    if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2',INFO[id][1]));
-    const body=$el('div');root.append(body);
-    cleanup=id==='nota'?drawing(body,db,name,valid):roundGame(body,db,name,id,valid);
-  }
-  if(entry==='nota')open('nota');else menu();return ()=>{active=false;close();};
+ const db=getFirestore(),uid=getAuth().currentUser?.uid;let active=true,cleanup=null;
+ const valid=()=>active&&getAuth().currentUser?.uid===uid;
+ function close(){cleanup?.();cleanup=null;}
+ function motion(){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)root.animate([{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});}
+ function menu(){close();root.replaceChildren($el('p','Un ratito para reír, conocerse y mandarse cariño.','quiet'));const grid=$el('div',null,'gameList');
+  for(const [id,[icon,title,description]] of Object.entries(INFO)){const b=btn(null,'gameTile',()=>open(id));const words=$el('span');words.append($el('b',title),$el('small',description));b.append($el('span',icon,'gameIcon'),words);grid.append(b);}root.append(grid);motion();}
+ function note(tab='editor',id=null){if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2','Dibujitos'));
+  const tabs=$el('div',null,'noteTabs'),body=$el('div');
+  for(const [key,label] of [['editor','✎ Dibujar'],['drafts','▤ Bocetos'],['gallery','♡ Galería']]){const b=btn(label,'noteTab',()=>note(key));b.setAttribute('aria-pressed',String(tab===key));tabs.append(b);}
+  root.append(tabs,body);
+  cleanup=tab==='editor'?drawing(body,db,name,valid,id,()=>note('drafts')):tab==='drafts'?draftList(body,uid,valid,x=>note('editor',x)):gallery(body,db,name,valid);motion();}
+ function open(id){if(id==='nota')return note();if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2',INFO[id][1]));const body=$el('div');root.append(body);cleanup=roundGame(body,db,name,id,valid);motion();}
+ if(entry==='galeria')note('gallery');else if(entry==='nota')note();else menu();return ()=>{active=false;close();};
 }
 function roundGame(host,db,name,type,parentValid){
   let active=true,stopRound=()=>{},stopMine=()=>{},stopOther=()=>{},round=null,mine=null,other=null,loaded=false,otherLoaded=false,busy=false,error='',revision=0;
@@ -116,18 +112,55 @@ function roundGame(host,db,name,type,parentValid){
   },e=>{if(valid()){error=errorText(e);draw();}});
   return ()=>{active=false;++revision;stopRound();stopMine();stopOther();};
 }
-// Borradores solo en memoria de esta página, separados por cuenta.
-const drafts=new Map();
+// Bocetos persistentes en IndexedDB local, separados por cuenta.
+let draftDB,queue=Promise.resolve();
+function database(){if(!draftDB)draftDB=new Promise((resolve,reject)=>{const r=indexedDB.open('pollitos-dibujos',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('bocetos',{keyPath:'key'});s.createIndex('uid','uid');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);}).catch(e=>{draftDB=null;throw e;});return draftDB;}
+function draftOp(mode,fn){const task=queue.then(async()=>{const db=await database();return new Promise((resolve,reject)=>{const tx=db.transaction('bocetos',mode),r=fn(tx.objectStore('bocetos'));tx.oncomplete=()=>resolve(r.result);tx.onerror=tx.onabort=()=>reject(tx.error||r.error);});});queue=task.catch(()=>{});return task;}
+const draftKey=(uid,id)=>uid+':'+id;
+const draftGet=(uid,id)=>draftOp('readonly',s=>s.get(draftKey(uid,id)));
+const draftPut=data=>draftOp('readwrite',s=>s.put(data));
+const draftRemove=(uid,id)=>draftOp('readwrite',s=>s.delete(draftKey(uid,id)));
+const draftAll=uid=>draftOp('readonly',s=>s.index('uid').getAll(uid));
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});}
+function draftList(host,uid,parentValid,open){
+ let active=true;const valid=()=>active&&parentValid(),list=$el('div',null,'noteArchiveGrid'),status=$el('p','Cargando bocetos…','quiet');
+ host.append($el('p','Bocetos privados guardados en este dispositivo.','quiet'),btn('+ Nuevo boceto','primary',()=>open(null)),status,list);
+ async function refresh(){try{const rows=(await draftAll(uid)).sort((a,b)=>b.updated-a.updated);if(!valid())return;status.textContent=rows.length?'Tus bocetos guardados':'Todavía no tienes bocetos.';list.replaceChildren();
+ for(const d of rows){const card=$el('article',null,'noteArchiveCard'),im=$el('img',null,'notePicture');im.src=d.thumbnail;im.alt='Boceto';im.loading='lazy';card.append(im,$el('p',new Date(d.updated).toLocaleString('es-MX'),'quiet'),btn('Continuar','primary',()=>open(d.id)),btn('Eliminar','secondary',async()=>{if(!confirm('¿Eliminar este boceto?'))return;try{await draftRemove(uid,d.id);refresh();}catch{status.textContent='No se pudo eliminar.';}}));list.append(card);}
+ }catch{if(valid())status.textContent='No se pudo abrir el almacenamiento local.';}}
+ refresh();return ()=>{active=false;};
+}
+const REACTIONS={love:['💗','Me encanta'],cute:['😻','Qué bonito'],hug:['🫂','Abrazo'],wow:['✦','Increíble'],funny:['😸','Me hizo reír']};
+function gallery(host,db,name,parentValid){
+ let active=true,stop=()=>{},max=12,legacy={},items=[],loading=true;const stops=[],busy=new Set();
+ const valid=()=>active&&parentValid(),status=$el('p','Buscando sus dibujos…','quiet'),grid=$el('div',null,'noteArchiveGrid'),more=btn('Ver más dibujos','secondary',()=>{max+=12;subscribe();});more.hidden=true;
+ host.append($el('p','Sus dibujos, del más reciente al más antiguo.','quiet'),status,grid,more);
+ async function react(id,value,old){if(!valid()||busy.has(id))return;busy.add(id);try{await updateDoc(doc(db,'galeriaDibujos',id),{['reactions.'+name]:old===value?deleteField():value});}catch(e){if(valid())status.textContent=errorText(e);}finally{busy.delete(id);}}
+ function draw(){if(!valid())return;
+ const rows=[...items,...Object.entries(legacy).filter(([who,d])=>d&&!d.galleryId&&!items.some(i=>i.id==='legacy-'+who)).map(([author,d])=>({...d,author,id:'legacy-'+author,legacy:true}))].sort((a,b)=>(b.updated?.toMillis?.()||0)-(a.updated?.toMillis?.()||0));
+ status.textContent=loading?'Buscando sus dibujos…':rows.length?'Sus recuerdos dibujados ♡':'Todavía no hay dibujos.';grid.replaceChildren();
+ for(const data of rows){const pic=photo(data);if(!pic)continue;pic.loading='lazy';const card=$el('article',null,'noteArchiveCard');
+ const show=btn(null,'noteImageButton',()=>{const d=$el('dialog',null,'noteViewer');d.append(btn('Cerrar ×','secondary',()=>d.close()),photo(data),$el('p',data.author+' · '+when(data),'quiet'));d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();});show.append(pic);
+ card.append(show,$el('strong',data.author),$el('p',when(data),'quiet'));
+ if(!data.legacy){const row=$el('div',null,'noteReactions'),current=data.reactions?.[name];for(const [id,[emoji,label]] of Object.entries(REACTIONS)){const count=Object.values(data.reactions||{}).filter(v=>v===id).length;const b=btn(emoji+(count?' '+count:''),'noteReaction',()=>react(data.id,id,current));b.setAttribute('aria-label',label+(count?' · '+count:''));b.title=label;b.setAttribute('aria-pressed',String(current===id));row.append(b);}card.append(row);}
+ else card.append($el('small','Dibujo anterior: se archivará al próximo envío de su autor.'));grid.append(card);}
+ more.hidden=items.length<max;}
+ function subscribe(){stop();loading=true;stop=onSnapshot(query(collection(db,'galeriaDibujos'),orderBy('updated','desc'),limit(max)),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;items=snap.docs.map(d=>({...d.data(),id:d.id}));loading=false;draw();},e=>{if(valid())status.textContent=errorText(e);});}
+ for(const who of [name,partner(name)])stops.push(onSnapshot(doc(db,'dibujitos',who),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;legacy[who]=snap.data()||null;if(who!==name)markSeen(name,snap.data());draw();},()=>{}));
+ subscribe();return ()=>{active=false;stop();stops.forEach(fn=>fn());};
+}
+
 const SIDE=640,HISTORY_LIMIT=14;
 const PALETTE=['#171923','#473c46','#795548','#b74768','#ef526d','#f28ba8','#ffc6d9','#f78c45','#ffcb62','#f9eb8c','#7cae62','#2f996d','#a6dbc5','#36b7c5','#527db3','#a4c9f4','#8164ba','#c9b6ee','#a0a4b2','#ffffff'];
 const BRUSHES={
  pen:['✒','Pluma'],marker:['▰','Marcador'],pencil:['✎','Lápiz'],grain:['░','Granulado'],
  watercolor:['◉','Acuarela'],spray:['⁙','Aerosol'],eraser:['◇','Goma'],pick:['⊙','Cuentagotas']
 };
-function drawing(host,db,name,parentValid){
-  let active=true,busy=false,ready=false,dirty=false,color='#473c46',paper='#ffffff',
+function drawing(host,db,name,parentValid,draftId=null,openDrafts=()=>{}){
+  let active=true,busy=!!draftId,ready=false,dirty=false,color='#473c46',paper='#ffffff',
       brush='pen',width=12,opacity=100,stroke=null,history=[],redoStack=[],recent=[];
   const valid=()=>active&&parentValid(),own=doc(db,'dibujitos',name),incoming=doc(db,'dibujitos',partner(name)),uid=getAuth().currentUser?.uid;
+  let id=draftId||crypto.randomUUID(),draftSaved=false,published=false,revision=0;
   const panel=$el('article',null,'gamePanel noteStudio'),received=$el('article',null,'gamePanel'),sent=$el('article',null,'gamePanel');
   const status=$el('p','','quiet noteStatus');status.setAttribute('role','status');
   const canvas=$el('canvas',null,'noteCanvas');canvas.width=canvas.height=SIDE;canvas.setAttribute('aria-label','Lienzo cuadrado para dibujar con el dedo');
@@ -148,12 +181,15 @@ function drawing(host,db,name,parentValid){
     }
   }
   function snapshot(){return {pixels:inkCtx.getImageData(0,0,SIDE,SIDE),paper,dirty};}
-  function restore(s){inkCtx.putImageData(s.pixels,0,0);paper=s.paper;dirty=s.dirty;paperPicker.value=paper;paint();update();}
+  function restore(s){inkCtx.putImageData(s.pixels,0,0);paper=s.paper;dirty=s.dirty;paperPicker.value=paper;paint();update();remember();}
   function pushHistory(stack,s){stack.push(s);if(stack.length>HISTORY_LIMIT)stack.shift();}
   function checkpoint(){pushHistory(history,snapshot());redoStack=[];}
-  function remember(){if(uid){if(dirty)drafts.set(uid,{...snapshot(),color,brush,width,opacity,recent:recent.slice()});else drafts.delete(uid);}}
-  const saved=uid&&drafts.get(uid);
-  if(saved){inkCtx.putImageData(saved.pixels,0,0);paper=saved.paper;dirty=saved.dirty;color=saved.color;brush=saved.brush;width=saved.width;opacity=saved.opacity;recent=saved.recent||[];}
+  function remember(){
+    if(!uid||published)return Promise.resolve(false);
+    if(!dirty){if(!draftSaved)return Promise.resolve(false);draftSaved=false;return draftRemove(uid,id).then(()=>false).catch(()=>false);}
+    draftSaved=true;const rev=++revision,data={key:draftKey(uid,id),uid,id,updated:Date.now(),ink:ink.toDataURL('image/png'),thumbnail:canvas.toDataURL('image/jpeg',.55),paper,color,brush,width,opacity,recent:recent.slice()};
+    return draftPut(data).then(()=>{if(valid()&&rev===revision)draftStatus.textContent='Boceto guardado en este dispositivo';return true;}).catch(()=>{if(valid())draftStatus.textContent='No se pudo guardar el boceto. Guarda una imagen antes de salir.';return false;});
+  }
   paint();
   const brushbar=$el('div',null,'noteBrushes'),brushButtons={};
   const toolLabel=$el('p','','noteToolLabel');
@@ -178,10 +214,10 @@ function drawing(host,db,name,parentValid){
     });
   }
   function syncColor(){
-    picker.value=color;hex.value=color.toUpperCase();hex.removeAttribute('aria-invalid');
+    picker.value=color;miniColor.value=color;hex.value=color.toUpperCase();hex.removeAttribute('aria-invalid');
     colorPreview.style.backgroundColor=color;
     rgbInputs.forEach((i,k)=>i.value=parseInt(color.slice(1+k*2,3+k*2),16));
-    for(const b of [...swatches.children,...recentRow.children])b.setAttribute('aria-pressed',String(b.dataset.color===color));
+    for(const b of [...swatches.children,...recentRow.children,...miniPalette.children])b.setAttribute('aria-pressed',String(b.dataset.color===color));
   }
   function addRecent(c){
     recent=[c,...recent.filter(x=>x!==c)].slice(0,8);recentRow.replaceChildren();
@@ -210,7 +246,7 @@ function drawing(host,db,name,parentValid){
   const paperLabel=$el('label','Papel');paperLabel.append(paperPicker);
   paperPicker.addEventListener('change',()=>{
     if(busy||stroke||paper===paperPicker.value)return;
-    checkpoint();paper=paperPicker.value;dirty=true;paint();update();
+    checkpoint();paper=paperPicker.value;dirty=true;paint();update();remember();
   });
   const sliders=$el('div',null,'noteSliders');
   const size=$el('input'),alpha=$el('input'),sizeValue=$el('output'),alphaValue=$el('output');
@@ -223,7 +259,7 @@ function drawing(host,db,name,parentValid){
   const tools=$el('div',null,'noteTools noteHistory');
   const undo=btn('↶ Deshacer','secondary',()=>{if(!history.length||busy||stroke)return;pushHistory(redoStack,snapshot());restore(history.pop());});
   const redo=btn('↷ Rehacer','secondary',()=>{if(!redoStack.length||busy||stroke)return;pushHistory(history,snapshot());restore(redoStack.pop());});
-  const clear=btn('Limpiar','secondary',()=>{if(!dirty||busy||stroke||!confirm('¿Limpiar el lienzo? Puedes deshacerlo.'))return;checkpoint();clearLayer(inkCtx);paper='#ffffff';paperPicker.value=paper;dirty=false;paint();update();});
+  const clear=btn('Limpiar','secondary',()=>{if(!dirty||busy||stroke||!confirm('¿Limpiar el lienzo? Puedes deshacerlo.'))return;checkpoint();clearLayer(inkCtx);paper='#ffffff';paperPicker.value=paper;dirty=false;paint();update();remember();});
   tools.append(undo,redo,clear,paperLabel);
   function encoded(){
     // Conservar el formato JPEG permitido por las reglas y ajustar la calidad al tamaño máximo.
@@ -242,19 +278,28 @@ function drawing(host,db,name,parentValid){
     if(!valid()||busy||!dirty||!ready||stroke)return;
     busy=true;update();
     try{
-      await setDoc(own,{image:encoded(),updated:serverTimestamp()});
-      if(valid()){clearLayer(inkCtx);paper='#ffffff';paperPicker.value=paper;dirty=false;history=[];redoStack=[];paint();remember();status.textContent='¡Tu dibujito llegó al rinconcito de tu '+nick(partner(name))+'!';}
+      const image=encoded(),newRef=doc(collection(db,'galeriaDibujos')),legacyRef=doc(db,'galeriaDibujos','legacy-'+name);
+      await runTransaction(db,async tx=>{
+        const prior=await tx.get(own),old=prior.data();
+        if(old&&!old.galleryId){const archived=await tx.get(legacyRef);if(!archived.exists())tx.set(legacyRef,{author:name,image:old.image,updated:old.updated,reactions:{}});}
+        tx.set(newRef,{author:name,image,updated:serverTimestamp(),reactions:{}});
+        tx.set(own,{image,updated:serverTimestamp(),galleryId:newRef.id});
+      });
+      published=true;await draftRemove(uid,id).catch(()=>{});
+      if(valid()){clearLayer(inkCtx);paper='#ffffff';paperPicker.value=paper;dirty=false;history=[];redoStack=[];paint();draftSaved=false;published=false;id=crypto.randomUUID();draftStatus.textContent='Publicado en la galería';status.textContent='¡Tu dibujito llegó al rinconcito de tu '+nick(partner(name))+'!';}
     }catch(e){if(valid())status.textContent=e.code?errorText(e):e.message;}finally{busy=false;update();}
   });
-  actions.append(send,save);
+  const draftStatus=$el('p','El boceto se guarda automáticamente.','noteDraftStatus');
+  const saveDraft=btn('Guardar boceto','secondary',async()=>{if(!dirty||busy||stroke)return;if(await remember()&&valid())openDrafts();});
+  actions.append(send,saveDraft,save);
   function update(){
     if(!valid())return;const blocked=busy||!!stroke;
     for(const [id,b] of Object.entries(brushButtons)){b.disabled=blocked;b.setAttribute('aria-pressed',String(id===brush));}
     toolLabel.textContent=brushHint[brush];
     sizeValue.textContent=width+' px';alphaValue.textContent=opacity+'%';
-    send.disabled=blocked||!ready||!dirty;save.disabled=blocked||!dirty;undo.disabled=blocked||!history.length;redo.disabled=blocked||!redoStack.length;clear.disabled=blocked||!dirty;
-    for(const b of [...swatches.children,...recentRow.children])b.disabled=blocked;
-    for(const i of [picker,hex,...rgbInputs,paperPicker,size,alpha])i.disabled=blocked;
+    send.disabled=blocked||!ready||!dirty;save.disabled=saveDraft.disabled=blocked||!dirty;undo.disabled=blocked||!history.length;redo.disabled=blocked||!redoStack.length;clear.disabled=blocked||!dirty;
+    for(const b of [...swatches.children,...recentRow.children,...miniPalette.children])b.disabled=blocked;
+    for(const i of [picker,miniColor,hex,...rgbInputs,paperPicker,size,alpha])i.disabled=blocked;
     canvas.style.cursor=brush==='pick'?'copy':'crosshair';
   }
   function point(e){const r=canvas.getBoundingClientRect(),left=r.left+canvas.clientLeft,top=r.top+canvas.clientTop;
@@ -306,27 +351,25 @@ function drawing(host,db,name,parentValid){
     if(stroke?.id!==e.pointerId)return;
     if(e.type==='pointerup')segment(point(e),stroke);
     inkCtx.save();inkCtx.globalAlpha=stroke.alpha;inkCtx.globalCompositeOperation=stroke.brush==='eraser'?'destination-out':'source-over';inkCtx.drawImage(wet,0,0);inkCtx.restore();
-    clearLayer(wetCtx);stroke=null;dirty=true;paint();update();
+    clearLayer(wetCtx);stroke=null;dirty=true;paint();update();remember();
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,end);
-  const colors=$el('details',null,'noteColorPanel');colors.open=true;
-  colors.append($el('summary','Colores y tonos'),swatches,custom,$el('small','Colores recientes'),recentRow);
-  const advanced=$el('details',null,'noteAdvanced');advanced.open=true;
-  advanced.append($el('summary','Grosor, opacidad y papel'),sliders,tools);
-  panel.append($el('h3','Un papelito para tu '+nick(partner(name))),$el('p','Tu pequeño estudio de dibujo ♡','quiet'),brushbar,toolLabel,canvas,colors,advanced,actions,status);
-  host.append(panel,received,sent);syncColor();update();
-  const stops=[];
-  function listen(ref,holder,isOwn){
-    holder.append($el('h3',isOwn?'Mi último dibujito enviado':'De tu '+nick(partner(name))),$el('p','Cargando…','quiet'));
-    stops.push(onSnapshot(ref,{includeMetadataChanges:true},snap=>{
-      if(!valid()||!fresh(snap))return;if(isOwn){ready=true;update();}
-      holder.replaceChildren($el('h3',isOwn?'Mi último dibujito enviado':'De tu '+nick(partner(name))));
-      const data=snap.data(),pic=photo(data);
-      if(!pic){holder.append($el('p',isOwn?'Todavía no envías un dibujito.':'Todavía no hay un dibujito para ti.','quiet'));return;}
-      holder.append(pic,$el('p',when(data),'quiet'));
-      if(isOwn)holder.append(btn('Retirar mi dibujito','secondary',async()=>{if(!valid()||busy||!confirm('¿Retirar tu último dibujito de ambos teléfonos?'))return;try{await deleteDoc(own);}catch(e){status.textContent=errorText(e);}}));
-    },e=>{if(valid())status.textContent=errorText(e);}));
-  }
-  listen(incoming,received,false);listen(own,sent,true);
-  return ()=>{remember();active=false;for(const stop of stops)stop();};
+  const dock=$el('div',null,'noteDock'),quick=$el('div',null,'noteQuick'),colors=$el('details',null,'noteColorPanel');
+  colors.append($el('summary','Paleta completa · HEX / RGB'),swatches,custom,$el('small','Colores recientes'),recentRow);
+  const miniColor=$el('input');miniColor.type='color';miniColor.value=color;miniColor.setAttribute('aria-label','Color rápido');
+  miniColor.oninput=()=>chooseColor(miniColor.value,false);miniColor.onchange=()=>chooseColor(miniColor.value);
+  const miniLabel=$el('label','Tinta');miniLabel.append(miniColor);const miniPalette=$el('div',null,'noteMiniPalette');
+  for(const c of ['#473c46','#ef526d','#f28ba8','#ffcb62','#2f996d','#527db3','#8164ba'])miniPalette.append(swatch(c));
+  const paletteRow=$el('div',null,'noteQuickColors');paletteRow.append(miniLabel,paperLabel,miniPalette);
+  quick.append(paletteRow,sliders,tools);dock.append(brushbar,toolLabel,quick);
+  const stage=$el('div',null,'noteStage');stage.append(dock,canvas);panel.append(stage,colors,actions,draftStatus,status);
+  host.append(panel);syncColor();update();
+  if(draftId)draftGet(uid,id).then(async data=>{
+    if(!data)throw Error('No se encontró el boceto.');
+    const image=await loadImage(data.ink);if(!valid())return;
+    clearLayer(inkCtx);inkCtx.drawImage(image,0,0,SIDE,SIDE);paper=data.paper;dirty=true;draftSaved=true;color=data.color;brush=data.brush;width=data.width;opacity=data.opacity;recent=data.recent||[];
+    paperPicker.value=paper;size.value=String(width);alpha.value=String(opacity);addRecent(color);paint();syncColor();draftStatus.textContent='Boceto recuperado';
+  }).catch(()=>{if(valid())status.textContent='No se pudo recuperar este boceto.';}).finally(()=>{busy=false;update();});
+  const stop=onSnapshot(own,{includeMetadataChanges:true},snap=>{if(valid()&&fresh(snap)){ready=true;update();}},e=>{if(valid())status.textContent=errorText(e);});
+  return ()=>{if(!stroke&&!published&&!busy)remember();active=false;stop();};
 }

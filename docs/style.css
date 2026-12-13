@@ -279,3 +279,40 @@ body[data-section="juegos"]{
   .noteSliders{gap:9px}.noteHistory label{margin-left:0}
   .noteActions .secondary{font-size:12px;padding-inline:10px}
 }
+
+/* Dibujitos 2.3: herramientas junto al lienzo, galería y bocetos. */
+.noteTabs{display:flex;gap:6px;margin:8px 0 12px;background:var(--section-bg);padding:6px 0}
+.noteTab{flex:1;min-height:40px;padding:7px 4px;border:1px solid var(--section-edge);border-radius:12px;background:white;font-size:13px;font-weight:700}
+.noteTab[aria-pressed=true]{background:var(--section-selected);border-color:var(--section-accent);color:var(--section-accent)}
+.noteStudio{padding:8px;max-width:680px;margin-inline:auto}.noteStage{display:grid;gap:4px}
+.noteDock{display:grid;gap:3px;background:#f5f9fd;border:1px solid #d4e4f2;border-radius:12px;padding:6px}
+.noteBrushes{display:flex;overflow-x:auto;scrollbar-width:thin;gap:4px;padding:2px}
+.noteBrush{flex:1 0 55px;min-height:42px;padding:4px 2px;gap:1px}.noteBrush span{font-size:19px}.noteBrush strong{font-size:10px}
+.noteToolLabel{min-height:0;margin:0;font-size:11px}
+.noteQuick{display:grid;gap:3px}.noteQuickColors{display:flex;align-items:center;gap:7px;min-width:0}
+.noteQuickColors label{display:grid;gap:1px;font-size:10px;margin:0;flex:none}
+.noteQuickColors input[type=color]{width:34px;height:28px;padding:2px}
+.noteMiniPalette{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:3px;flex:1;scrollbar-width:thin}
+.noteMiniPalette .noteSwatch{flex:0 0 23px;width:23px;height:23px;padding:0}
+.noteSliders{gap:10px}.noteSliders label{margin:2px 0;font-size:11px;gap:0}.noteSliders input[type=range]{min-height:22px;margin:0}
+.noteHistory{margin:0;gap:4px}.noteHistory .secondary{font-size:11px;padding:5px 8px;min-height:30px}
+.noteCanvas{margin:3px auto 5px}.noteDraftStatus{font-size:11px;color:var(--muted);margin:7px 0 0}
+.noteActions{gap:6px;margin-top:8px}.noteActions .primary,.noteActions .secondary{min-height:40px;padding:7px 10px;font-size:12px}
+.noteArchiveGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin:12px 0}
+.noteArchiveCard{min-width:0;background:white;border:1px solid #bfd6e8;border-radius:13px;padding:9px;display:flex;flex-direction:column;gap:5px}
+.noteArchiveCard .notePicture{margin:0;width:100%;max-width:none}.noteArchiveCard p{font-size:11px;margin:0}.noteArchiveCard strong{font-size:14px}
+.noteArchiveCard .primary,.noteArchiveCard .secondary{font-size:12px;padding:7px}
+.noteImageButton{padding:0;width:100%;display:block}.noteReactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.noteReaction{display:flex;align-items:center;justify-content:center;gap:3px;border-radius:10px;background:#f1f6fb;border:1px solid #bfd6e8;min-width:30px;min-height:32px;font-size:12px;padding:4px}
+.noteReaction[aria-pressed=true]{background:#d5e7f8;border-color:#365f87}
+.noteViewer{width:min(650px,94vw);max-height:90dvh;overflow:auto;padding:12px}.noteViewer .notePicture{max-width:100%;margin:10px auto}
+@media(max-width:580px){.noteStudio{padding:6px}.noteDock{padding:5px}.noteBrush{flex-basis:52px}.noteActions .primary{flex-basis:100%}.noteActions .secondary{flex:1}.noteArchiveGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ button:not(:disabled),summary,input[type=color]{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .15s ease,opacity .18s ease}
+ button:not(:disabled):active,summary:active{transform:scale(.97)}
+ .noteArchiveCard,.noteHome:not([hidden]),.gameResult{animation:pollitos-appear .2s ease-out}
+ details[open]>:not(summary){animation:pollitos-appear .18s ease-out}
+ @keyframes pollitos-appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+.pollitoIcon{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.23em;flex:none;overflow:visible}
+.moodChoice .pollitoIcon,.affectionButton .pollitoIcon{width:1.35em;height:1.35em}.gameIcon .pollitoIcon{width:1.1em;height:1.1em}.loveBurst .pollitoIcon{width:1.4em;height:1.4em}

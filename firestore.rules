@@ -100,13 +100,43 @@ service cloud.firestore {
       allow get: if esMiembro() && quien in ['Marcos','Fany'];
       allow create, update: if esMiembro() && quien == perfil()
         && request.resource.data.keys().hasAll(['image','updated'])
-        && request.resource.data.keys().hasOnly(['image','updated'])
+        && request.resource.data.keys().hasOnly(['image','updated','galleryId'])
+        && (!('galleryId' in request.resource.data) || (request.resource.data.galleryId is string
+          && request.resource.data.galleryId.matches('[A-Za-z0-9]{20}')
+          && getAfter(/databases/$(database)/documents/galeriaDibujos/$(request.resource.data.galleryId)).data.author == perfil()
+          && getAfter(/databases/$(database)/documents/galeriaDibujos/$(request.resource.data.galleryId)).data.updated == request.time
+          && getAfter(/databases/$(database)/documents/galeriaDibujos/$(request.resource.data.galleryId)).data.image == request.resource.data.image))
         && request.resource.data.image is string
         && request.resource.data.image.size() > 100
         && request.resource.data.image.size() <= 350000
         && request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
         && request.resource.data.updated == request.time;
       allow delete: if esMiembro() && quien == perfil();
+    }
+
+    match /galeriaDibujos/{id} {
+      function dibujoValido() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['author','image','updated','reactions'])
+          && d.keys().hasOnly(['author','image','updated','reactions'])
+          && d.author == perfil() && d.image is string && d.image.size() > 100
+          && d.image.size() <= 350000 && d.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+          && d.reactions is map && d.reactions.size() == 0;
+      }
+      function copiaAnterior() {
+        let old = get(/databases/$(database)/documents/dibujitos/$(perfil())).data;
+        return id == 'legacy-' + perfil() && !('galleryId' in old)
+          && request.resource.data.image == old.image && request.resource.data.updated == old.updated;
+      }
+      allow get, list: if esMiembro();
+      allow create: if esMiembro() && dibujoValido()
+        && ((id.matches('[A-Za-z0-9]{20}') && request.resource.data.updated == request.time) || copiaAnterior());
+      allow update: if esMiembro()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && request.resource.data.reactions is map
+        && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([perfil()])
+        && (!(perfil() in request.resource.data.reactions)
+          || request.resource.data.reactions[perfil()] in ['love','cute','hug','wow','funny']);
     }
 
     match /citas/{id} {
