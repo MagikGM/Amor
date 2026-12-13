@@ -110,7 +110,7 @@ function revisarAvisos(){
     }
     const affection=Object.fromEntries(P_NOMBRES.map(n=>[n,pGet_('carinos/'+n)]));
     const world=pGet_('mundo/cartera'),pet=world?pGet_('mundo/mascota'):null;
-    const snapshot={world:world?{care:world.lastCare||null,daily:world.lastDaily||null,owned:world.owned||[],claimed:world.claimed||[]}:null,worldReminders:before?.worldReminders||{},affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
+    const snapshot={world:world?{care:world.lastCare||null,daily:world.lastDaily||null,owned:world.owned||[],claimed:world.claimed||[],eventAt:world.eventAt||null}:null,worldReminders:before?.worldReminders||{},affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
     for(const n of P_NOMBRES)for(const d of devices[n])snapshot.tests[n+':'+d.id]=d.testAt||null;
     // Primera ejecución: solo registrar estado, sin inundar con el historial.
     if(!before){pSave_(snapshot);return;}
@@ -150,8 +150,10 @@ function revisarAvisos(){
       for(const n of P_NOMBRES){
         if(newItems.length)add(n,'W3','Su mundito crece','Tienen nuevos objetos o zonas para explorar.','mundo','W3-'+(world.owned||[]).length);
         if(newAwards.length)add(n,'W4','¡Un logro en equipo!','Consiguieron una nueva recompensa en su mundo.','mundo','W4-'+(world.claimed||[]).length);
+        if(world.eventAt&&world.eventAt!==before.world.eventAt&&now.getTime()-Date.parse(world.eventAt)<3600000)add(n,'W4','¡Reto del mes!','Consiguieron el premio y pueden revisar sus medallas.','mundo','W4-'+world.eventAt);
         if(clock>='10:00'&&clock<'20:00'){
-          const low=pet&&[['food',9],['sleep',12],['fun',8],['clean',15]].some(([k,h])=>pet[k]&&now.getTime()-Date.parse(pet[k])>=h*3600000);
+          const mealHours={basic:12,fish:15,rice:17,soup:19,bento:22,feast:26,royal:36};
+          const low=pet&&[['food',(mealHours[pet.meal]||12)*.75],['sleep',12],['fun',8],['clean',15]].some(([k,h])=>pet[k]&&now.getTime()-Date.parse(pet[k])>=h*3600000);
           if(low&&snapshot.worldReminders[n]!==day){
             snapshot.worldReminders[n]=day;add(n,'W1','Su gatito los espera','Alguna de sus barras está bajita. Pueden visitarlo cuando quieran.','mundo','W1-'+day);
           }
