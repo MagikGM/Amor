@@ -323,6 +323,9 @@ body[data-section="juegos"]{
 .bar>.brand,.menuHeading>.brand{font:bold 33px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-2px;color:#4a3432;margin:0;padding:0;white-space:nowrap}
 :is(.bar,.menuHeading)>.brand>span[aria-hidden]{font:normal .72em Georgia,serif;color:#bd506a;letter-spacing:0}
 body[data-section] :is(.bar,.menuHeading)>.brand>span[aria-hidden]{color:#bd506a}
+/* Mantener el café oscuro original incluso al pasar el cursor o navegar. */
+@media(hover:hover){body[data-section] .bar>.brand:hover,.bar>.brand:hover{color:#4a3432}}
+.gameHeading>span:first-child{min-width:0;overflow-wrap:anywhere}
 .gameHeading,.dateTicketHeading{display:flex;align-items:center;gap:.4em;line-height:1.2}
 .gameHeading .gameIcon{display:inline-flex;font-size:.94em}
 .dateTicketHeading h2{margin:0}
