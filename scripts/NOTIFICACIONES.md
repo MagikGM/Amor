@@ -26,3 +26,6 @@ Publicar las reglas nuevas de Firestore, que incorporan `animos` y `carinos`. Pa
 
 ## Nuestro mundito (W1–W4)
 Publicar las reglas completas de Firebase. En el proyecto privado de **avisos**, reemplazar Código.gs con la nueva versión de `Avisos.gs`, guardar y ejecutar `revisarAvisos` una vez; no reinstalar el activador ni tocar el álbum. Los cuatro avisos nuevos son optativos por teléfono: mascota (una vez por ausencia de cuidados, tras 24 h o al estrenar), regalo disponible (máximo una vez al día a partir de las 17:00), compra nueva y logro cobrado (agrupados por ciclo de 15 min). Respetan el silencio. No se envían saldos. La primera lectura de una cartera registra una referencia sin mandar compras históricas.
+
+### Gatito (2.6.0)
+W1 pasa a avisar como máximo una vez al día entre 10:00 y 20:00 cuando alguna necesidad del gato está baja. Actualizar Código.gs del proyecto privado de avisos con el archivo Avisos.gs y ejecutar revisarAvisos. No modificar el álbum.
