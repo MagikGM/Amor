@@ -105,7 +105,7 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
           if(!active || !photos.has(p.id))return;
           Object.assign(p,updated);
           if(both && p.paws.length!==2){photos.delete(p.id);if(next===p.id){await read(true);return;}}
-          draw();say(!photos.size && both?'Aquí aparecerán sus fotos favoritas en común.':'');
+          draw();say(!photos.size && both?'Aquí aparecerán nuestras fotos favoritas.':'');
         }catch(e){say(e.message);}finally{paw.disabled=false;}
       });paw.setAttribute('aria-pressed',String(on));
       card.append(opener,make('h3',p.title),names,paw);grid.append(card);
@@ -123,7 +123,7 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       if(!active || version!==v)return;
       for(const photo of page.photos)photos.set(photo.id,photo);
       next=page.next;draw();
-      say(photos.size?'':both?'Aquí aparecerán las fotos que ambos elijan.':'Guarden su primera foto juntos.');
+      say(photos.size?'':both?'Aquí aparecerán las fotos que elijamos juntos.':'Guardemos nuestra primera foto.');
       return true;
     }catch(e){if(version===v)say(e.message);return false;}
     finally{if(active && version===v){loading=false;more.hidden=!next;}}
@@ -138,7 +138,7 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
     try{
       uploadStatus.textContent='Preparando la foto y su miniatura…';
       const sizes=await preparePhoto(chosen);if(!active)return;
-      uploadStatus.textContent='Guardando en su álbum…';
+      uploadStatus.textContent='Guardando en nuestro álbum…';
       await connection.call('subir',{...sizes,title:label,plan:linked,requestId});
       if(!active)return;
       form.reset();uploadKey=null;uploadStatus.textContent='';upload.open=false;both=false;
