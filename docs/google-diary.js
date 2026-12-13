@@ -124,6 +124,13 @@ export function openDiary(root, name) {
             if(!s.exists())return;
             answers.append(element('strong',who[i]),element('p',s.data().respuesta??'Prefiero pasar esta pregunta.','entry'));
           });
+          if(partner&&day.id===current?.turno){
+            const reward=button('Cobrar $350 para nuestro mundo',async()=>{
+              reward.disabled=true;
+              try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario');if(valid())reward.textContent='¡$350 compartidos!';}
+              catch(e){if(valid()){reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message;reward.disabled=false;}}
+            });answers.append(reward);
+          }
         }catch(e){if(valid() && n===update)status.textContent=message(e);}
       }
       for(const who of [name,other]){
