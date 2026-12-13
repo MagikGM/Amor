@@ -23,7 +23,7 @@ export function openCoupleHome(root,name,notice){
   const ref=(collection,who)=>doc(db,collection,who);
   const status=el('p','','coupleStatus');status.setAttribute('role','status');
   const grid=el('div',null,'coupleGrid');
-  root.replaceChildren(el('h2','¿Cómo está mi '+partner+' hoy?'),el('p','Un pequeño espacio para saber cómo están y sentirse cerquita.','coupleIntro'),grid);
+  root.replaceChildren(el('h2','¿Cómo está mi '+partner+' hoy?'),el('p','Un pequeño espacio para saber cómo estamos y sentirnos cerquita.','coupleIntro'),grid);
   function error(e){
     if(!valid())return;
     status.textContent=e.code==='permission-denied'?'Este rinconcito necesita las reglas nuevas de Firebase.':'No se pudo sincronizar. Comprueba tu conexión.';
@@ -66,7 +66,7 @@ export function openCoupleHome(root,name,notice){
   }
   const affection=el('div',null,'affectionArea'),buttons=el('div',null,'affectionButtons'),burst=el('div',null,'loveBurst');
   burst.setAttribute('aria-hidden','true');
-  const received=el('p','Buscando sus mimitos…','affectionMessage');received.setAttribute('aria-live','polite');
+  const received=el('p','Buscando nuestros mimitos…','affectionMessage');received.setAttribute('aria-live','polite');
   const sent=el('p','','affectionStatus');sent.setAttribute('role','status');
   const sendButtons=[];
   function animate(emoji){
@@ -80,7 +80,7 @@ export function openCoupleHome(root,name,notice){
     for(const b of sendButtons)b.disabled=busyLove||!ready.has('carinos'+name)||remaining>0;
     sent.textContent=remaining?'Mimo enviado. Puedes enviar otro en '+remaining+' s.':'Elige un mimo para tu '+partner+'.';
     const incoming=loves[other],ms=stamp(incoming),kind=incoming?.kind;
-    if(!ready.has('carinos'+other)){received.textContent='Buscando sus mimitos…';return;}
+    if(!ready.has('carinos'+other)){received.textContent='Buscando nuestros mimitos…';return;}
     if(!ms||Date.now()-ms>=86400000||!LOVE[kind]){received.textContent='Aquí aparecerá el último mimo de tu '+partner+'.';return;}
     received.textContent=LOVE[kind][0]+' Tu '+partner+' te mandó '+LOVE[kind][2]+' · '+timeFmt.format(new Date(ms))+(day(ms)===day(Date.now())?'':' de ayer')+'.';
     const key=String(ms);
