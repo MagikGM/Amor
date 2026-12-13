@@ -33,7 +33,7 @@ service cloud.firestore {
           && d.keys().hasOnly(['email','token','types','quiet','from','to','lastSeen','testAt'])
           && d.keys().hasAll(['email','token','types','quiet','from','to','lastSeen','testAt'])
           && d.email == correo() && d.token is string && d.token.size() > 10 && d.token.size() <= 4096
-          && d.types is list && d.types.size() <= 15 && d.types.hasOnly(["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6","H1"])
+          && d.types is list && d.types.size() <= 19 && d.types.hasOnly(["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6","H1","W1","W2","W3","W4"])
           && d.quiet is bool && d.from is string && d.to is string
           && d.from.matches('([01][0-9]|2[0-3]):[0-5][0-9]') && d.to.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
           && d.lastSeen == request.time
@@ -156,6 +156,13 @@ service cloud.firestore {
       function bonus(o) { return 250 + ('arbol' in o.owned ? 200 : 0) + ('aurora' in o.owned ? 1200 : 0); }
       function changed(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
       function cooldown(t,hours) { return t == null || request.time >= t + duration.value(hours,'h'); }
+      function miniReward(field,amount) {
+        let d = request.resource.data;
+        let o = resource.data;
+        return changed(['balance','games',field]) && d[field] == request.time
+          && (o[field] == null || request.time >= o[field] + duration.value(30,'m'))
+          && d.games == o.games + 1 && d.balance == o.balance + amount;
+      }
       function gameReward(tipo,field,amount) {
         let d = request.resource.data;
         let o = resource.data;
@@ -195,7 +202,7 @@ service cloud.firestore {
       allow get: if esMiembro();
       allow create: if esMiembro() && request.resource.data == {
         'balance':100,'owned':[],'lastItem':'','lastDaily':null,'lastCare':null,'careCount':0,'careKind':'',
-        'games':0,'lastProbable':0,'lastPrefieres':0,'lastDiary':0,'claimed':[],'lastAward':''
+        'games':0,'lastProbable':0,'lastPrefieres':0,'lastDiary':0,'claimed':[],'lastAward':'','lastMemory':null,'lastHarvest':null
       };
       allow update: if esMiembro() && request.resource.data.keys().hasAll(resource.data.keys()) && request.resource.data.keys().hasOnly(resource.data.keys())
         && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
@@ -206,7 +213,14 @@ service cloud.firestore {
             && request.resource.data.careKind in ['comer','jugar','mimos','descansar']
             && request.resource.data.balance == resource.data.balance + 75)
           || buy() || award()
-          || gameReward('probable','lastProbable',150) || gameReward('prefieres','lastPrefieres',150) || diaryReward());
+          || (changed(['balance','games','lastMemory']) && miniReward('lastMemory',220))
+          || (changed(['balance','games','lastHarvest']) && miniReward('lastHarvest',180))
+          || (changed(['balance','games','lastProbable']) && gameReward('probable','lastProbable',150))
+          || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',150))
+          || (changed(['balance','lastDiary']) && diaryReward()));
+      allow update: if esMiembro() && !('lastMemory' in resource.data) && !('lastHarvest' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMemory','lastHarvest'])
+        && request.resource.data.lastMemory == null && request.resource.data.lastHarvest == null;
     }
 
     match /mundoHabitaciones/{zone} {
