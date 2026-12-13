@@ -151,6 +151,9 @@ service cloud.firestore {
     function worldOwned() { return get(worldWallet()).data.owned; }
     function worldZone(z) { return z == 'casa' || (z in ["patio","cocina","dormitorio","jardin","terraza","isla","bano","estudio","playa","bosque","observatorio"] && z in worldOwned()); }
     function worldStyle(id, allowed, prefix) { return id == '' || (id is string && (id in allowed || id.matches(prefix)) && id in worldOwned()); }
+    function furnitureBase(id) { return id in ["maceta","cojin","vaso","alfombra","lampara","cuadro","reloj","mesa","silla","repisa","ventana","cama","sofa","nevera","biblioteca","columpio","trampolin","fuente","piano","telescopio","invernadero","carrusel"] || id.matches('obj_[a-z]+_[a-z]+'); }
+    function worldObject(id) { return furnitureBase(id) || id in ['arbol','aurora'] || (id.matches('[a-z_]+~([2-9]|1[0-9]|20)') && furnitureBase(id.split('~')[0])); }
+    function mealCost(meal) { return {'basic':5,'fish':15,'rice':22,'soup':35,'bento':60,'feast':100,'royal':250}.get(meal,-1); }
     function worldPet() { return /databases/$(database)/documents/mundo/mascota; }
 
     match /mundo/cartera {
@@ -233,6 +236,29 @@ service cloud.firestore {
           && (o[field] == null || request.time >= o[field] + duration.value(30,'m'))
           && d.games == o.games + 1 && d.balance == o.balance + amount;
       }
+      function foodReward() {
+        let meal = getAfter(worldPet()).data.get('meal','basic');
+        let cost = mealCost(meal);
+        return cost > 0 && (meal == 'basic' || resource.data.balance >= cost)
+          && needReward('comer','food',3,resource.data.balance >= cost ? -cost : 0);
+      }
+      function extraReward() {
+        let d = request.resource.data;
+        let o = resource.data;
+        let last = o.get('lastExtra',null);
+        return changed(['balance','games','lastExtra']) && d.lastExtra == request.time
+          && (last == null || request.time >= last + duration.value(30,'m'))
+          && d.games == o.games + 1 && d.balance == o.balance + 260;
+      }
+      function weeklyReward() {
+        let d = request.resource.data;
+        let o = resource.data;
+        let last = o.get('eventAt',null);
+        return changed(['balance','eventAt','eventGames','eventCare'])
+          && d.eventAt == request.time && (last == null || request.time >= last + duration.value(7,'d'))
+          && o.games >= o.get('eventGames',0) + 8 && o.careCount >= o.get('eventCare',0) + 8
+          && d.eventGames == o.games && d.eventCare == o.careCount && d.balance == o.balance + 2200;
+      }
       function needReward(kind,field,hours,amount) {
         let d = request.resource.data;
         let o = resource.data;
@@ -266,14 +292,16 @@ service cloud.firestore {
         let d = request.resource.data;
         let o = resource.data;
         let id = d.lastItem;
-        return changed(['balance','owned','lastItem']) && id is string && price(id) > 0 && !(id in o.owned)
-          && d.owned is list && d.owned.size() == o.owned.size() + 1 && d.owned.hasAll(o.owned) && id in d.owned
-          && d.balance == o.balance - price(id) && d.balance >= 0;
+        let base = id.split('~')[0];
+        return changed(['balance','owned','lastItem']) && id is string && price(base) > 0 && !(id in o.owned)
+          && (id == base || (id.matches('[a-z_]+~([2-9]|1[0-9]|20)') && furnitureBase(base) && base in o.owned))
+          && d.owned is list && d.owned.size() == o.owned.size() + 1 && d.owned.hasAll(o.owned) && id in d.owned && d.owned.toSet().size() == d.owned.size()
+          && d.balance == o.balance - price(base) && d.balance >= 0;
       }
       function award() {
         let d = request.resource.data;
         let o = resource.data;
-        let a = {'g10':[10,'games',2000],'g50':[50,'games',12000],'g150':[150,'games',50000],'g500':[500,'games',200000],'g1000':[1000,'games',400000],'c10':[10,'careCount',1000],'c50':[50,'careCount',7000],'c200':[200,'careCount',40000],'s10':[10,'owned',2000],'s25':[25,'owned',15000]};
+        let a = {'g10':[10,'games',2000],'g50':[50,'games',12000],'g150':[150,'games',50000],'g500':[500,'games',200000],'g1000':[1000,'games',400000],'c10':[10,'careCount',1000],'c50':[50,'careCount',7000],'c200':[200,'careCount',40000],'s10':[10,'owned',2000],'s25':[25,'owned',15000],'s50':[50,'owned',25000],'s100':[100,'owned',65000],'s250':[250,'owned',150000],'c500':[500,'careCount',100000],'g250':[250,'games',90000]};
         let id = d.lastAward;
         return changed(['balance','claimed','lastAward']) && id in a && !(id in o.claimed)
           && (a[id][1] == 'owned' ? o.owned.size() : o[a[id][1]]) >= a[id][0]
@@ -290,7 +318,7 @@ service cloud.firestore {
         && ((changed(['balance','lastDaily']) && request.resource.data.lastDaily == request.time
             && cooldown(resource.data.lastDaily,20) && request.resource.data.balance == resource.data.balance + bonus(resource.data))
           || (changed(['balance','lastCare','careCount','careKind']) && (
-              (request.resource.data.careKind == 'comer' && needReward('comer','food',3,resource.data.balance >= 5 ? -5 : 0))
+              (request.resource.data.careKind == 'comer' && foodReward())
               || (request.resource.data.careKind == 'descansar' && needReward('descansar','sleep',4,0))
               || (request.resource.data.careKind == 'jugar' && needReward('jugar','fun',2,35))
               || (request.resource.data.careKind == 'limpiar' && needReward('limpiar','clean',5,resource.data.balance >= 3 ? -3 : 0))))
@@ -300,6 +328,8 @@ service cloud.firestore {
           || (changed(['balance','games','lastProbable']) && gameReward('probable','lastProbable',150))
           || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',150))
           || (changed(['balance','lastDiary']) && diaryReward()));
+      allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance <= 1000000000
+        && (extraReward() || weeklyReward());
       allow update: if esMiembro() && !('lastMemory' in resource.data) && !('lastHarvest' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMemory','lastHarvest'])
         && request.resource.data.lastMemory == null && request.resource.data.lastHarvest == null;
@@ -317,7 +347,8 @@ service cloud.firestore {
         let d = request.resource.data;
         let o = resource.data;
         let w = getAfter(worldWallet()).data;
-        return d.diff(o).affectedKeys().hasOnly([field]) && d[field] == request.time
+        return d.diff(o).affectedKeys().hasOnly(field == 'food' ? ['food','meal'] : [field]) && d[field] == request.time
+          && (field != 'food' || mealCost(d.get('meal','basic')) > 0)
           && request.time >= o[field] + duration.value(hours,'h')
           && w.lastCare == request.time && w.careKind == kind;
       }
@@ -325,7 +356,7 @@ service cloud.firestore {
       allow create: if esMiembro() && exists(worldWallet()) && request.resource.data == {
         'food':request.time,'sleep':request.time,'fun':request.time,'clean':request.time,'outfit':'','accessory':''
       };
-      allow update: if esMiembro() && request.resource.data.keys().hasOnly(keys()) && request.resource.data.keys().hasAll(keys())
+      allow update: if esMiembro() && request.resource.data.keys().hasOnly(['food','sleep','fun','clean','outfit','accessory','meal']) && request.resource.data.keys().hasAll(keys())
         && (dressing() || cared('food','comer',3) || cared('sleep','descansar',4) || cared('fun','jugar',2) || cared('clean','limpiar',5));
     }
 
@@ -340,7 +371,7 @@ service cloud.firestore {
     }
     match /mundoObjetos/{id} {
       allow get, list: if esMiembro();
-      allow create, update: if esMiembro() && (id in ["maceta","cojin","vaso","alfombra","lampara","cuadro","reloj","mesa","silla","repisa","ventana","cama","sofa","nevera","biblioteca","columpio","trampolin","fuente","piano","telescopio","invernadero","carrusel","arbol","aurora"] || id.matches('obj_[a-z]+_[a-z]+')) && id in worldOwned()
+      allow create, update: if esMiembro() && worldObject(id) && id in worldOwned()
         && request.resource.data.keys().hasOnly(['zone','x','y','color'])
         && request.resource.data.keys().hasAll(['zone','x','y','color'])
         && worldZone(request.resource.data.zone)
