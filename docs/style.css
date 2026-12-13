@@ -316,3 +316,5 @@ body[data-section="juegos"]{
 }
 .pollitoIcon{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.23em;flex:none;overflow:visible}
 .moodChoice .pollitoIcon,.affectionButton .pollitoIcon{width:1.35em;height:1.35em}.gameIcon .pollitoIcon{width:1.1em;height:1.1em}.loveBurst .pollitoIcon{width:1.4em;height:1.4em}
+
+.noteStage,.noteDock,.noteQuick,.noteBrushes,.noteQuickColors,.noteStudio{min-width:0}.noteBrushes,.noteMiniPalette{max-width:100%;overscroll-behavior-x:contain}.noteTab[aria-pressed=true]:disabled{opacity:1;cursor:default}.noteDock .noteHistory{flex-wrap:wrap}.noteStudio .noteSwatch{transition:transform .15s ease,outline-color .15s ease}@media(prefers-reduced-motion:reduce){.noteStudio .noteSwatch{transition:none}}

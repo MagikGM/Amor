@@ -37,7 +37,7 @@ export function openGames(root,name,entry=null){
   for(const [id,[icon,title,description]] of Object.entries(INFO)){const b=btn(null,'gameTile',()=>open(id));const words=$el('span');words.append($el('b',title),$el('small',description));b.append($el('span',icon,'gameIcon'),words);grid.append(b);}root.append(grid);motion();}
  function note(tab='editor',id=null){if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2','Dibujitos'));
   const tabs=$el('div',null,'noteTabs'),body=$el('div');
-  for(const [key,label] of [['editor','✎ Dibujar'],['drafts','▤ Bocetos'],['gallery','♡ Galería']]){const b=btn(label,'noteTab',()=>note(key));b.setAttribute('aria-pressed',String(tab===key));tabs.append(b);}
+  for(const [key,label] of [['editor','✎ Dibujar'],['drafts','▤ Bocetos'],['gallery','♡ Galería']]){const b=btn(label,'noteTab',()=>note(key));b.setAttribute('aria-pressed',String(tab===key));if(tab===key)b.disabled=true;tabs.append(b);}
   root.append(tabs,body);
   cleanup=tab==='editor'?drawing(body,db,name,valid,id,()=>note('drafts')):tab==='drafts'?draftList(body,uid,valid,x=>note('editor',x)):gallery(body,db,name,valid);motion();}
  function open(id){if(id==='nota')return note();if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2',INFO[id][1]));const body=$el('div');root.append(body);cleanup=roundGame(body,db,name,id,valid);motion();}
@@ -133,6 +133,7 @@ function draftList(host,uid,parentValid,open){
 const REACTIONS={love:['💗','Me encanta'],cute:['😻','Qué bonito'],hug:['🫂','Abrazo'],wow:['✦','Increíble'],funny:['😸','Me hizo reír']};
 function gallery(host,db,name,parentValid){
  let active=true,stop=()=>{},max=12,legacy={},items=[],loading=true;const stops=[],busy=new Set();
+ const migrating=new Set();
  const valid=()=>active&&parentValid(),status=$el('p','Buscando sus dibujos…','quiet'),grid=$el('div',null,'noteArchiveGrid'),more=btn('Ver más dibujos','secondary',()=>{max+=12;subscribe();});more.hidden=true;
  host.append($el('p','Sus dibujos, del más reciente al más antiguo.','quiet'),status,grid,more);
  async function react(id,value,old){if(!valid()||busy.has(id))return;busy.add(id);try{await updateDoc(doc(db,'galeriaDibujos',id),{['reactions.'+name]:old===value?deleteField():value});}catch(e){if(valid())status.textContent=errorText(e);}finally{busy.delete(id);}}
@@ -143,10 +144,14 @@ function gallery(host,db,name,parentValid){
  const show=btn(null,'noteImageButton',()=>{const d=$el('dialog',null,'noteViewer');d.append(btn('Cerrar ×','secondary',()=>d.close()),photo(data),$el('p',data.author+' · '+when(data),'quiet'));d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();});show.append(pic);
  card.append(show,$el('strong',data.author),$el('p',when(data),'quiet'));
  if(!data.legacy){const row=$el('div',null,'noteReactions'),current=data.reactions?.[name];for(const [id,[emoji,label]] of Object.entries(REACTIONS)){const count=Object.values(data.reactions||{}).filter(v=>v===id).length;const b=btn(emoji+(count?' '+count:''),'noteReaction',()=>react(data.id,id,current));b.setAttribute('aria-label',label+(count?' · '+count:''));b.title=label;b.setAttribute('aria-pressed',String(current===id));row.append(b);}card.append(row);}
- else card.append($el('small','Dibujo anterior: se archivará al próximo envío de su autor.'));grid.append(card);}
+ else card.append($el('small','Dibujo anterior · incorporándose a la galería.'));grid.append(card);}
  more.hidden=items.length<max;}
  function subscribe(){stop();loading=true;stop=onSnapshot(query(collection(db,'galeriaDibujos'),orderBy('updated','desc'),limit(max)),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;items=snap.docs.map(d=>({...d.data(),id:d.id}));loading=false;draw();},e=>{if(valid())status.textContent=errorText(e);});}
- for(const who of [name,partner(name)])stops.push(onSnapshot(doc(db,'dibujitos',who),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;legacy[who]=snap.data()||null;if(who!==name)markSeen(name,snap.data());draw();},()=>{}));
+ for(const who of [name,partner(name)])stops.push(onSnapshot(doc(db,'dibujitos',who),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;legacy[who]=snap.data()||null;if(who!==name)markSeen(name,snap.data());draw();
+ if(legacy[who]&&!legacy[who].galleryId&&!migrating.has(who)){
+   migrating.add(who);const source=doc(db,'dibujitos',who),target=doc(db,'galeriaDibujos','legacy-'+who);
+   runTransaction(db,async tx=>{const old=(await tx.get(source)).data(),saved=await tx.get(target);if(old&&!old.galleryId&&!saved.exists())tx.set(target,{author:who,image:old.image,updated:old.updated,reactions:{}});}).catch(()=>{migrating.delete(who);});
+ }},()=>{}));
  subscribe();return ()=>{active=false;stop();stops.forEach(fn=>fn());};
 }
 
@@ -187,7 +192,7 @@ function drawing(host,db,name,parentValid,draftId=null,openDrafts=()=>{}){
   function remember(){
     if(!uid||published)return Promise.resolve(false);
     if(!dirty){if(!draftSaved)return Promise.resolve(false);draftSaved=false;return draftRemove(uid,id).then(()=>false).catch(()=>false);}
-    draftSaved=true;const rev=++revision,data={key:draftKey(uid,id),uid,id,updated:Date.now(),ink:ink.toDataURL('image/png'),thumbnail:canvas.toDataURL('image/jpeg',.55),paper,color,brush,width,opacity,recent:recent.slice()};
+    draftSaved=true;if(valid())draftStatus.textContent='Guardando boceto…';const rev=++revision,data={key:draftKey(uid,id),uid,id,updated:Date.now(),ink:ink.toDataURL('image/png'),thumbnail:canvas.toDataURL('image/jpeg',.55),paper,color,brush,width,opacity,recent:recent.slice()};
     return draftPut(data).then(()=>{if(valid()&&rev===revision)draftStatus.textContent='Boceto guardado en este dispositivo';return true;}).catch(()=>{if(valid())draftStatus.textContent='No se pudo guardar el boceto. Guarda una imagen antes de salir.';return false;});
   }
   paint();
