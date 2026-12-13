@@ -235,3 +235,47 @@ body[data-section="juegos"]{
 .noteHome h2{font-size:25px;margin:0;color:#365f87}.noteHome .notePicture{max-width:300px}
 .noteHome .secondary{color:#365f87;border-color:#a5c2db;background:#fff}
 @media(max-width:580px){.gamePanel{padding:13px}.gameChoice{font-size:15px;padding:10px}.noteHome{padding:14px}.gameTile{padding:14px}.gameTile b{font-size:23px}}
+
+/* Estudio de dibujo 2.2: lienzo cuadrado, controles grandes y compactos. */
+.noteStudio{padding:clamp(12px,3vw,22px);min-width:0}
+.noteCanvas{width:100%;max-width:640px;aspect-ratio:1/1;height:auto;border:1px solid #a9c5dc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 3px 12px #365f8712;margin:8px auto 14px}
+.notePicture{aspect-ratio:1/1;max-width:480px;object-fit:contain}
+.noteHome .notePicture{max-width:300px}
+.noteBrushes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.noteBrush{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;border:1px solid #bfd6e8;border-radius:10px;background:#edf5fc;padding:6px 2px}
+.noteBrush span{font:25px/1.1 Georgia,serif;color:#365f87}
+.noteBrush strong{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.noteBrush[aria-pressed=true]{background:#d5e7f8;border-color:#365f87;box-shadow:inset 0 0 0 1px #365f87}
+.noteToolLabel{font-size:12px;min-height:18px;color:var(--muted);margin:7px 0 5px}
+#inside .noteColorPanel,#inside .noteAdvanced{padding:10px 12px;background:#f5f9fd;margin:8px 0;border-radius:12px}
+.noteColorPanel summary,.noteAdvanced summary{font-size:14px}
+.notePalette{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.notePalette .noteSwatch{width:30px;height:30px;flex:none;padding:0}
+.noteRecent{min-height:0;margin-bottom:2px}.noteRecent:empty{display:none}
+.noteColorControls{display:grid;grid-template-columns:28px 65px minmax(90px,1fr) minmax(0,1.5fr);gap:8px;align-items:end;margin:10px 0}
+.noteColorPreview{width:26px;height:34px;border-radius:7px;border:1px solid #b8c8d5}
+.noteColorControls label,.noteHistory label{display:grid;gap:3px;font-size:11px;margin:0}
+.noteColorControls input,.noteHistory input{min-width:0;height:36px;padding:4px 6px;font-size:13px}
+.noteColorControls input[type=color],.noteHistory input[type=color]{padding:2px;width:100%}
+.noteColorControls input[aria-invalid=true]{border-color:#b74768}
+.noteRgb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
+.noteSliders{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.noteSliders label{margin:9px 0 4px;font-size:12px;font-weight:700}
+.noteSliders label>span{display:flex;justify-content:space-between}
+.noteSliders input[type=range]{padding:0;min-height:25px;accent-color:#365f87}
+.noteHistory{gap:6px;margin:8px 0 0;align-items:center}
+.noteHistory .secondary{padding:7px 10px;font-size:12px}
+.noteHistory label{display:flex;align-items:center;margin-left:auto}
+.noteHistory input[type=color]{width:36px;height:34px}
+.noteActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.noteActions .primary{flex:1;min-height:44px}
+.noteActions .secondary{min-height:44px}
+.noteStatus{margin-bottom:0}
+@media(max-width:580px){
+  .noteBrushes{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .noteBrush{min-height:48px}.noteBrush span{font-size:22px}
+  .noteColorControls{grid-template-columns:28px 65px minmax(0,1fr);gap:7px}
+  .noteRgb{grid-column:1/-1}.notePalette{gap:7px}.notePalette .noteSwatch{width:27px;height:27px}
+  .noteSliders{gap:9px}.noteHistory label{margin-left:0}
+  .noteActions .secondary{font-size:12px;padding-inline:10px}
+}

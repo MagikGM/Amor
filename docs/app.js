@@ -7,6 +7,7 @@ const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null, pushModule=null;
 let stopCoupleHome=null,stopGames=null,stopNoteHome=null;
+let gameEntry=null;
 let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
@@ -235,9 +236,9 @@ function render(){
   if(view==='juegos'){
     if(!googleMode){$('content').textContent='Los juegos compartidos están disponibles en la aplicación publicada.';return;}
     $('content').textContent='Preparando sus juegos…';
-    const name=state.name;
+    const name=state.name,entry=gameEntry;gameEntry=null;
     localModule('./couple-games.js').then(({openGames})=>{
-      if(version===diaryViewVersion&&state?.name===name&&view==='juegos')stopGames=openGames($('content'),name);
+      if(version===diaryViewVersion&&state?.name===name&&view==='juegos')stopGames=openGames($('content'),name,entry);
     }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudieron abrir los juegos. Recarga la página.';});
     return;
   }
@@ -299,7 +300,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b || b.disabled)return;
   const d=b.dataset;
   try{
-    if(d.go)return go(d.go);
+    if(d.go){gameEntry=d.go==='juegos'&&d.game==='nota'?'nota':null;return go(d.go);}
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
       if(googleMode){
