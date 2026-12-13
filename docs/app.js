@@ -152,11 +152,11 @@ function entry(d){
   if(!d.mine) return title+(d.partner?'<p class="quiet">Ya hay un sobre esperándote.</p>':'')+
     '<form data-answer="'+d.day+'"><label>Tu respuesta<textarea name="body" maxlength="1600" required></textarea></label><div class="group"><button class="primary">Cerrar mi sobre</button><button class="secondary" type="button" data-skip="'+d.day+'">Prefiero pasarla</button></div></form>';
   return title+d.answers.map(a=>'<p class="entry"><b>'+esc(a.name)+'</b><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+
-    (d.partner?'':'<p class="quiet">Tu sobre está guardado. Se abrirá para los dos cuando llegue la otra respuesta.</p>');
+    (d.partner?'':'<p class="quiet">Tu sobre está guardado. Podremos abrirlo cuando llegue la otra respuesta.</p>');
 }
 function diary(){
   const [day,...past]=state.days;
-  if(!day)return '<article class="panel questionCard">'+diaryHeading('<h3>Un diario para los dos</h3>')+(state.name==='Marcos'?'<button class="primary" data-start>Empezar nuestro diario</button>':'<p>Marcos abrirá la primera tarjeta para estrenar el diario.</p>')+'</article>';
+  if(!day)return '<article class="panel questionCard">'+diaryHeading('<h3>Nuestro diario</h3>')+(state.name==='Marcos'?'<button class="primary" data-start>Empezar nuestro diario</button>':'<p>Marcos abrirá la primera tarjeta para estrenar el diario.</p>')+'</article>';
   const previous=(state.legacy||[]).map(d=>'<details><summary>Prueba · '+prettyDay(d.day)+'</summary><h3>'+esc(d.question)+'</h3>'+d.answers.map(a=>'<p class="entry"><strong>'+esc(a.name)+'</strong><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+'</details>').join('');
   return '<article class="panel questionCard'+(past.length%2?' pale':'')+'"><small>Pregunta pendiente · '+prettyDay(day.day)+'</small><div class="diaryEntry">'+entry(day)+'</div></article>'+
     (past.length?'<h2>Días anteriores</h2>'+past.map((d,i)=>'<details class="questionCard'+((past.length-i)%2?'':' pale')+'" data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary><div class="diaryEntry">'+entry(d)+'</div></details>').join(''):'')+previous;
@@ -164,7 +164,7 @@ function diary(){
 function plans(){
   const pending=state.plans.filter(p=>!p.done),done=state.plans.filter(p=>p.done);
   const picked=pending.find(p=>p.id===selectedPlan);
-  return '<article class="panel sand dateTicket"><div class="dateTicketHeading">'+window.createCatArt('ticket','dateTicketArt').outerHTML+'<h2>¿Qué hacemos hoy?</h2></div>'+(picked?'<h3 class="pickedPlan">'+esc(picked.title)+'</h3>':'<p>Saquen un boleto con uno de sus planes pendientes.</p>')+
+  return '<article class="panel sand dateTicket"><div class="dateTicketHeading">'+window.createCatArt('ticket','dateTicketArt').outerHTML+'<h2>¿Qué hacemos hoy?</h2></div>'+(picked?'<h3 class="pickedPlan">'+esc(picked.title)+'</h3>':'<p>Saquemos un boleto con uno de nuestros planes pendientes.</p>')+
     (pending.length?'<button class="primary" data-pick>Que el michi elija ✧</button>':'<p>Agreguen un plan para sacar otro boleto.</p>')+'</article>'+
     '<form class="panel" id="planForm"><label>Nuevo boletito<input maxlength="100" name="title" placeholder="Ir por un helado de chocolate" required></label><button class="secondary">Guardar plan</button></form>'+
     '<article class="panel"><h3>Por hacer</h3>'+pending.map(p=>'<div class="plan"><span>'+esc(p.title)+'</span><button class="secondary" data-done="'+esc(p.id)+'">Ya fuimos ♡</button></div>').join('')+'</article>'+
@@ -174,7 +174,7 @@ function album(){
   const photos=state.photos.filter(p=>!fav || p.paws.length===2);
   return '<details id="upload"><summary>Agregar una foto</summary><form id="photoForm"><label>Foto<input type="file" name="file" accept="image/*" required></label><label>Nombre del recuerdo<input name="title" maxlength="100" required></label><label>Cita relacionada<select name="plan"><option value="">Sin cita asociada</option>'+state.plans.filter(p=>p.done&&!state.photos.some(f=>f.plan===p.id)).map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('')+'</select></label><button class="primary">Guardar recuerdo</button></form></details>'+
     '<p class="group"><button class="secondary" data-filter="all" aria-pressed="'+!fav+'">Todas</button><button class="secondary" data-filter="both" aria-pressed="'+fav+'">Las que elegimos los dos</button></p>'+
-    (photos.length?'<div class="photoGrid">'+photos.map(p=>'<article><img data-photo="'+p.id+'" alt="'+esc(p.title)+'"><h3>'+esc(p.title)+'</h3><p>'+p.paws.map(n=>n==='Fany'?'🌟 Fany':'🥑 Marcos').join(' · ')+'</p><button class="secondary" data-paw="'+p.id+'" aria-pressed="'+p.paws.includes(state.name)+'">'+(p.paws.includes(state.name)?'Quitar mi huellita':'Dejar mi huellita 🐾')+'</button></article>').join('')+'</div>':'<p class="panel">'+(fav?'Aquí aparecerán las fotos que ambos elijan.':'Su álbum empieza con la primera foto que guarden juntos.')+'</p>');
+    (photos.length?'<div class="photoGrid">'+photos.map(p=>'<article><img data-photo="'+p.id+'" alt="'+esc(p.title)+'"><h3>'+esc(p.title)+'</h3><p>'+p.paws.map(n=>n==='Fany'?'🌟 Fany':'🥑 Marcos').join(' · ')+'</p><button class="secondary" data-paw="'+p.id+'" aria-pressed="'+p.paws.includes(state.name)+'">'+(p.paws.includes(state.name)?'Quitar mi huellita':'Dejar mi huellita 🐾')+'</button></article>').join('')+'</div>':'<p class="panel">'+(fav?'Aquí aparecerán las fotos que elijamos juntos.':'Nuestro álbum empieza con la primera foto que guardemos juntos.')+'</p>');
 }
 function showCloudPlans(items,selection){
   state.plans=items;selectedPlan=selection;
@@ -217,7 +217,7 @@ function render(){
       if(!state){
         host.innerHTML='<div class="coupleGuest"><h2>Un poquito más cerca ♡</h2><p>Comparte cómo te sientes y mándale mimos a tu amor.</p><button class="primary" data-login>Entrar a nuestro rinconcito</button></div>';
       }else{
-        host.textContent='Preparando sus mimitos…';
+        host.textContent='Preparando nuestros mimitos…';
         const name=state.name;
         localModule('./couple-games.js').then(({openNoteHome})=>{
           if(version===diaryViewVersion&&state?.name===name&&view==='inicio')stopNoteHome=openNoteHome($('noteHome'),name);
@@ -232,20 +232,20 @@ function render(){
   }
   $('viewTitle').textContent=sectionNames[view];
   if(!state){
-    $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
+    $('content').innerHTML='<div class="panel soft"><h2>Un lugarcito para nosotros</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
   }
   if(view==='mundo'){
     if(!googleMode){$('content').textContent='El mundo compartido requiere la aplicación publicada con Firebase.';return;}
-    $('content').textContent='Abriendo su mundito…';
+    $('content').textContent='Abriendo nuestro mundito…';
     const name=state.name;
     localModule('./world.js').then(({openWorld})=>{
       if(version===diaryViewVersion&&state?.name===name&&view==='mundo')stopWorld=openWorld($('content'),name);
-    }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir su mundito. Recarga la página.';});
+    }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir nuestro mundito. Recarga la página.';});
     return;
   }
   if(view==='juegos'){
     if(!googleMode){$('content').textContent='Los juegos compartidos están disponibles en la aplicación publicada.';return;}
-    $('content').textContent='Preparando sus juegos…';
+    $('content').textContent='Preparando nuestros juegos…';
     const name=state.name,entry=gameEntry;gameEntry=null;
     localModule('./couple-games.js').then(({openGames})=>{
       if(version===diaryViewVersion&&state?.name===name&&view==='juegos')stopGames=openGames($('content'),name,entry);
@@ -261,7 +261,7 @@ function render(){
       return;
     }
     if(view==='citas'){
-      $('content').textContent='Buscando sus boletitos…';
+      $('content').textContent='Buscando nuestros boletitos…';
       localModule('./google-plans.js').then(({connectPlans})=>{
         if(version!==diaryViewVersion)return;
         cloudPlans=connectPlans(state.name,(items,selection)=>{
@@ -279,7 +279,7 @@ function render(){
       $('content').innerHTML='<article class="panel soft"><h2>Nuestro primer recuerdo</h2><p>El álbum estará disponible cuando Marcos conecte la carpeta de Drive.</p></article>';
       return;
     }
-    $('content').textContent='Abriendo su álbum…';
+    $('content').textContent='Abriendo nuestro álbum…';
     localModule('./google-album.js').then(({openAlbum})=>{
       if(version===diaryViewVersion)stopAlbum=openAlbum($('content'),{name:state.name,plan:linkedPlan,url:window.FANY_ALBUM_URL});
     }).catch(error=>{if(version===diaryViewVersion)$('content').textContent=error.message || 'No se pudo abrir el álbum.';});
@@ -309,7 +309,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b || b.disabled)return;
   const d=b.dataset;
   try{
-    if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria','memory','harvest','sequence','puzzle','math'].includes(d.game)?d.game:null;return go(d.go);}
+    if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria','memory','harvest','sequence','puzzle','math','colors'].includes(d.game)?d.game:null;return go(d.go);}
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
       if(googleMode){
