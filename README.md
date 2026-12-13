@@ -118,3 +118,6 @@ Publicar el archivo completo firestore.rules en Firebase antes de abrir Mundo. E
 
 ### Mundo 2.5.1
 Memoria de frutas y Cosecha rápida: $220 y $180 respectivamente, cada 30 minutos por juego y cartera; los resultados se comprueban en el navegador y las reglas limitan el importe y frecuencia, no prueban el resultado de la partida. Arrastre táctil y con ratón, aurora ambiental y mascota animada. Botón de recompensa en los juegos compartidos y pregunta actual. W1–W4: actualizar el Apps Script de avisos privado y habilitar las preferencias; ver `scripts/NOTIFICACIONES.md`. Publicar las reglas completas, que incluyen una migración de la primera cartera. Los premios de logros cuentan partidas individuales y rondas de pareja cobradas.
+
+### 2.5.2
+Se conserva la pregunta de las rondas antiguas aunque su número supere 30; las rondas nuevas usan el banco ampliado. Antes de avanzar, se intenta cobrar automáticamente la recompensa pendiente (sin cobrar dos veces ni impedir jugar si no se ha estrenado el mundo). También quedan los botones de cobro manual. Volver a publicar reglas completas.
