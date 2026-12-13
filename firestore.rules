@@ -175,12 +175,12 @@ service cloud.firestore {
     function progressPrize(n) { return 30 + min2(n,60)*12; }
     function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors']; }
     function progressWallet(o,d) {
-      let k = d.progressGame;
+      let k = d.get('progressGame','');
       let levels = o.get('levels',{});
       let n = levels.get(k,0)+1;
       let last = o.get('progressAt',null);
       return d.diff(o).affectedKeys().hasOnly(['balance','games','levels','progressGame','progressAt'])
-        && progressGame(k) && n <= 1000000 && d.levels is map
+        && progressGame(k) && n <= 1000000 && d.get('levels',{}) is map
         && d.levels.diff(levels).affectedKeys().hasOnly([k]) && d.levels[k] == n
         && d.progressAt == request.time && (last == null || request.time >= last + duration.value(10,'s'))
         && d.games == o.games+1 && d.balance == o.balance+progressPrize(n);
@@ -410,7 +410,7 @@ service cloud.firestore {
           || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',150))
           || (changed(['balance','lastDiary']) && diaryReward()));
       allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
-        && (extraReward() || weeklyReward() || progressWallet(resource.data,request.resource.data)
+        && (extraReward() || weeklyReward() || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['progressAt']) && progressWallet(resource.data,request.resource.data))
           || (exists(carePath()) && getAfter(carePath()).data.at == request.time
             && getAfter(carePath()).data.action in ['buy','eat','bath','wake']
             && careWallet(resource.data,request.resource.data,getAfter(carePath()).data,get(carePath()).data)));
