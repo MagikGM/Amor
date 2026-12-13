@@ -40,7 +40,7 @@ export function openGames(root,name,entry=null){
  }
  function gameHeading(id) {
    const title = $el('h2', null, 'gameHeading');
-   title.append(gameIcon(id), $el('span', INFO[id][1]));
+   title.append($el('span', INFO[id][1]), gameIcon(id));
    return title;
  }
  function menu(){close();root.replaceChildren($el('p','Un ratito para reír, conocerse y mandarse cariño.','quiet'));const grid=$el('div',null,'gameList');
