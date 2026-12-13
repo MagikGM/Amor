@@ -343,3 +343,7 @@ body[data-section] :is(.bar,.menuHeading)>.brand>span[aria-hidden]{color:#bd506a
   .heroArt{grid-column:2;grid-row:2/4;width:100%}
   .timer{grid-column:1/-1}
 }
+
+/* Eliminación de dibujos propios. */
+.noteArchiveCard .noteDelete{margin-top:4px;min-height:40px;color:#913342;border-color:#deb6bf;background:#fff2f3}
+@media(hover:hover){.noteArchiveCard .noteDelete:hover:not(:disabled){background:#f9dfe5}}
