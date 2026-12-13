@@ -456,3 +456,19 @@ body[data-section="mundo"]:has(.worldGame) #inside,body[data-section="mundo"]:ha
 @media(min-width:780px){.worldGame .worldScene{min-height:0}.worldScenery{width:65%;left:17.5%}.worldBottomNav{padding-inline:max(12px,calc((100vw - 760px)/2))}.worldSheetBody{padding-inline:max(14px,calc((100vw - 1100px)/2))}.worldGame .worldCareGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.worldGame .worldShop{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}.worldHUD{padding-left:24px;padding-right:24px}.worldNeeds{left:24px}.worldGift{right:24px}}
 @media(max-height:480px){.worldNeeds{grid-template-columns:repeat(2,1fr);width:210px;top:53px}.worldGift{top:53px}.worldBottomNav{padding:3px 4px}.worldNavButton{min-height:39px}.worldNavButton svg{width:24px;height:24px}.worldSheet{height:39dvh;min-height:110px}.worldGame .worldPet{width:120px}.worldGame .worldProp{width:70px}}
 @media(prefers-reduced-motion:reduce){.worldZzz{animation:none}}
+
+/* Acabados ilustrados y reacciones del gato. */
+.worldGame .worldFloor{background-image:var(--floor-motif,repeating-linear-gradient(0deg,transparent 0 44px,#8c694b22 45px 47px),repeating-linear-gradient(90deg,transparent 0 115px,#8c694b16 116px 118px))}
+.worldGame .worldRoof{background-image:var(--roof-motif,linear-gradient(0deg,#0000000b,transparent))}
+.worldGame .worldScene[style*="--floor-motif"] .worldFloor{background-size:34px 34px;background-image:var(--floor-motif)}
+.worldGame .worldScene[style*="--roof-motif"] .worldRoof{background-size:26px 26px;background-image:var(--roof-motif)}
+.worldGame .worldScene:has(.worldPet[data-mood="sleep"]){filter:none}
+.worldGame .worldPet[data-mood="sleep"] svg{animation:none}
+.worldGame .worldPet[data-mood="fun"] svg{animation:world-jump .45s ease-in-out infinite alternate}
+.worldGame .worldPet[data-mood="food"] svg{animation:world-nibble .3s ease-in-out infinite alternate}
+.worldPetFX{position:absolute;top:51%;left:61%;width:clamp(40px,14vw,92px);z-index:80;pointer-events:none;animation:world-fx 1.1s ease-in-out infinite alternate}
+.worldPetFX svg{width:100%;height:auto;display:block}.worldPetFX[data-effect="clean"]{top:43%;left:36%;width:clamp(80px,31vw,180px)}.worldPetFX[data-effect="food"]{top:74%;left:60%;width:clamp(35px,10vw,65px)}
+@keyframes world-jump{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-12px) rotate(2deg)}}
+@keyframes world-nibble{from{transform:translateY(0)}to{transform:translateY(3px) scale(.99)}}
+@keyframes world-fx{from{transform:translateY(2px);opacity:.75}to{transform:translateY(-8px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.worldGame .worldPet[data-mood] svg,.worldPetFX{animation:none}}
