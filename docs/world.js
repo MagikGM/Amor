@@ -1,7 +1,7 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 import {catalog,byId,home,awards} from './world-catalog.js';
-const initial=()=>({balance:100,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:''});
+const initial=()=>({balance:100,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 function button(text,fn,cls='secondary'){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
@@ -11,6 +11,16 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
+const miniRewards={memory:['lastMemory',220],harvest:['lastHarvest',180]};
+export async function claimWorldMini(type){
+ const a=miniRewards[type];if(!a)throw Error('Juego desconocido.');
+ const db=getFirestore(),wallet=ref(db);
+ return runTransaction(db,async tx=>{
+  const snap=await tx.get(wallet);if(!snap.exists())throw Error('Estrenen su mundo primero.');
+  const w=snap.data();if(!cooldown(w[a[0]],.5))throw Error('La recompensa de este minijuego vuelve a estar disponible en 30 minutos.');
+  tx.update(wallet,{balance:w.balance+a[1],games:w.games+1,[a[0]]:stamp()});return a[1];
+ });
+}
 const activities={probable:['juegos','probable','lastProbable',150],prefieres:['juegos','prefieres','lastPrefieres',150],diario:['estado','diario','lastDiary',350]};
 export async function claimWorldActivity(type){
  const a=activities[type];if(!a)throw Error('Actividad desconocida.');
@@ -74,8 +84,8 @@ export function openWorld(root,name){
  function care(kind){action(()=>transact(o=>{if(!cooldown(o.lastCare,4))throw Error('El pollito ya recibió sus cuidados.');return {balance:o.balance+75,lastCare:stamp(),careCount:o.careCount+1,careKind:kind};}),'¡Su pollito está contento! +$75');}
  function achieve(a){action(()=>transact(o=>{if(o.claimed.includes(a[0])||(a[3]==='owned'?o.owned.length:o[a[3]])<a[2])throw Error('Ese logro aún no está disponible.');return {balance:o.balance+a[4],claimed:[...o.claimed,a[0]],lastAward:a[0]};}),'¡Logro cobrado! '+money(a[4]));}
  function setStyle(kind,id){action(()=>runTransaction(db,async tx=>{const r=doc(db,'mundoHabitaciones',zone),s=await tx.get(r);tx.set(r,{wall:'',floor:'',roof:'',...(s.data()||{}),[kind]:id});}),'Decoración guardada.');}
- function position(id,x,y){const prev=objects[id];action(()=>setDoc(doc(db,'mundoObjetos',id),{zone,x:Math.max(8,Math.min(92,Math.round(x))),y:Math.max(18,Math.min(86,Math.round(y))),color:prev?.color||''}),'Objeto colocado.');}
- function chooseColor(id,color){const p=objects[id];if(!p)return;action(()=>setDoc(doc(db,'mundoObjetos',id),{...p,color}),'Color actualizado.');}
+ function position(id,x,y){const z=zone;action(()=>runTransaction(db,async tx=>{const r=doc(db,'mundoObjetos',id),prev=(await tx.get(r)).data();tx.set(r,{zone:z,x:Math.max(8,Math.min(92,Math.round(x))),y:Math.max(18,Math.min(86,Math.round(y))),color:prev?.color||''});}),'Objeto colocado.');}
+ function chooseColor(id,color){if(!objects[id])return;action(()=>runTransaction(db,async tx=>{const r=doc(db,'mundoObjetos',id),p=(await tx.get(r)).data();if(!p)throw Error('El objeto ya se guardó.');tx.update(r,{color});}),'Color actualizado.');}
  function select(tabName){tab=tabName;selected='';say('');draw();}
  function selectField(label,options,current,change){const l=el('label',label),s=el('select');for(const [id,name] of options){const o=el('option',name);o.value=id;s.append(o);}s.value=current||'';s.disabled=busy;s.onchange=()=>change(s.value);l.append(s);return l;}
  function showRoom(body){
@@ -87,9 +97,10 @@ export function openWorld(root,name){
   if(z.shape==='yard')scene.classList.add('worldOutdoor');
   const roof=el('div',null,'worldRoof'),floor=el('div',null,'worldFloor');scene.append(roof,floor);
   const p=el('div',null,'worldPet');p.innerHTML=pet;scene.append(p);
-  for(const [id,pos] of Object.entries(objects)){if(pos.zone!==zone||!byId[id])continue;const item=byId[id],b=button(null,e=>{e?.stopPropagation?.();selected=id;draw();},'worldProp');b.setAttribute('aria-label',item.name);b.title=item.name;b.innerHTML=art(item.shape,byId[pos.color]?.color||item.color);b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.style.zIndex=String(2+pos.y);if(item.type==='luxury')b.classList.add('worldMagic');if(id===selected)b.classList.add('worldSelected');b.onclick=e=>{e.stopPropagation();selected=id;draw();};scene.append(b);}
+  for(const [id,pos] of Object.entries(objects)){if(pos.zone!==zone||!byId[id])continue;const item=byId[id],b=button(null,e=>{e?.stopPropagation?.();selected=id;draw();},'worldProp');b.setAttribute('aria-label',item.name);b.title=item.name;b.innerHTML=art(item.shape,byId[pos.color]?.color||item.color);b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.style.zIndex=String(2+pos.y);if(item.type==='luxury')b.classList.add('worldMagic');if(id==='aurora')b.classList.add('worldAurora');if(id===selected)b.classList.add('worldSelected');b.onclick=e=>{e.stopPropagation();selected=id;draw();};b.onpointerdown=e=>{if(busy||e.button!==0)return;const startX=e.clientX,startY=e.clientY;let moved=false;try{b.setPointerCapture(e.pointerId);}catch{};const locate=ev=>{const r=scene.getBoundingClientRect();return [Math.max(8,Math.min(92,100*(ev.clientX-r.left)/r.width)),Math.max(18,Math.min(86,100*(ev.clientY-r.top)/r.height))];};b.onpointermove=ev=>{if(!moved&&Math.hypot(ev.clientX-startX,ev.clientY-startY)<6)return;moved=true;const [x,y]=locate(ev);b.style.left=x+'%';b.style.top=y+'%';};b.onpointerup=ev=>{b.onpointermove=b.onpointerup=b.onpointercancel=null;if(moved){const [x,y]=locate(ev);selected=id;b.onclick=event=>event.stopPropagation();position(id,x,y);}};b.onpointercancel=()=>{b.onpointermove=b.onpointerup=b.onpointercancel=null;draw();};};scene.append(b);}
   scene.onclick=e=>{if(!selected||busy)return;const r=scene.getBoundingClientRect();position(selected,100*(e.clientX-r.left)/r.width,100*(e.clientY-r.top)/r.height);};
-  body.append(scene,el('p',selected?'Toca un espacio libre para mover '+byId[selected].name+'.':'Selecciona un objeto de tu inventario y toca el lugar donde quieras colocarlo.','quiet'));
+  body.append(scene,el('p',selected?'Toca un espacio libre para mover '+byId[selected].name+'.':'Arrastra un objeto colocado o selecciona uno del inventario y toca dónde ponerlo.','quiet'));
+  if(Object.entries(objects).some(([id,pos])=>id==='aurora'&&pos.zone===zone)){const glow=el('div',null,'worldAuroraSky');scene.prepend(glow);}
   const careBox=el('article',null,'panel worldCare');careBox.append(el('h3','Su pollito compartido'),el('p',cooldown(w.lastCare,4)?'¡Está listo para pasar un ratito con ustedes!':'Está feliz después de recibir sus cuidados. No pasa nada si tardan en volver.','quiet'));
   const careRow=el('div',null,'group');for(const [id,label] of [['comer','Alimentar'],['jugar','Jugar'],['mimos','Dar mimos'],['descansar','Descansar']]){const b=button(label,()=>care(id));b.disabled=busy||!cooldown(w.lastCare,4);careRow.append(b);}careBox.append(careRow,el('small','+$75 compartidos por cuidado, cada 4 horas.'));body.append(careBox);
   const edit=el('article',null,'panel');edit.append(el('h3','Personalizar '+z.name));for(const [type,label] of [['wall','Paredes'],['floor','Suelo'],['roof','Techo']])edit.append(selectField(label,[['','Original'],...w.owned.map(id=>byId[id]).filter(i=>i?.type===type).map(i=>[i.id,i.name])],room[type],id=>setStyle(type,id)));
@@ -112,6 +123,7 @@ export function openWorld(root,name){
   const d=button('Cobrar regalo · '+money(daily(w)),collectDaily,'primary');d.disabled=busy||!cooldown(w.lastDaily,20);tasks.append(d,el('p','Regalo disponible cada 20 horas. Los objetos exclusivos aumentan su importe.','quiet'));
   for(const [key,label,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','juegos'],['prefieres','¿Qué prefieres?','juegos']]){const row=el('div',null,'worldTask');row.append(el('span',label+' · '+money(activities[key][3])));const b=button('Cobrar',()=>action(()=>claimWorldActivity(key),'¡Recompensa compartida!'));b.disabled=busy;const go=el('button','Ir ↗','secondary');go.type='button';go.dataset.go=section;row.append(b,go);tasks.append(row);}
   tasks.append(el('p','Cobren cada ronda o pregunta terminada antes de pasar a la siguiente. Solo se cobra una vez entre ambos.','quiet'));body.append(tasks);
+  const mini=el('article',null,'panel');mini.append(el('h3','Minijuegos individuales'),el('p','Jueguen cuando quieran: el premio de cada minijuego se puede cobrar una vez cada 30 minutos entre los dos.','quiet'));for(const [id,title,field,price] of [['memory','Memoria de frutas','lastMemory',220],['harvest','Cosecha rápida','lastHarvest',180]]){const row=el('div',null,'worldTask');row.append(el('span',title+' · '+money(price)+(cooldown(w[field],.5)?' disponible':' en descanso')));const go=el('button','Jugar ↗','secondary');go.type='button';go.dataset.go='juegos';go.dataset.game=id;row.append(go);mini.append(row);}body.append(mini);
   const aBox=el('article',null,'panel');aBox.append(el('h3','Misiones y logros iniciales'));for(const a of awards){const count=a[3]==='owned'?w.owned.length:w[a[3]],done=w.claimed.includes(a[0]);const row=el('div',null,'worldTask');const txt=el('div');txt.append(el('strong',a[1]),el('small',Math.min(count,a[2])+'/'+a[2]+' · '+money(a[4])));const b=button(done?'Cobrado':'Cobrar',()=>achieve(a));b.disabled=busy||done||count<a[2];row.append(txt,b);aBox.append(row);}body.append(aBox);
  }
  function draw(){if(!valid())return;root.replaceChildren();if(!loaded){root.append(el('p','Conectando con su mundito…'),status);return;}if(!w){root.append(el('h2','Su primera casita'),el('p','Comiencen con $100 compartidos y una casita gratis. Todo lo que compren será de los dos.'),button('Estrenar nuestro mundo',create,'primary'),status);return;}
@@ -120,7 +132,7 @@ export function openWorld(root,name){
   const body=el('div');root.append(body);if(tab==='home')showRoom(body);else if(tab==='shop')showShop(body);else showEarn(body);
  }
  status.textContent=msg;
- stops.push(onSnapshot(wallet,{includeMetadataChanges:true},s=>{if(!valid()||!fresh(s))return;loaded=true;w=s.data()||null;draw();},e=>{if(valid()){root.replaceChildren(el('p','Publica las nuevas reglas de Firebase para abrir Nuestro mundito.'));}}));
+ stops.push(onSnapshot(wallet,{includeMetadataChanges:true},s=>{if(!valid()||!fresh(s))return;loaded=true;w=s.data()||null;draw();if(w&&!Object.hasOwn(w,'lastMemory'))runTransaction(db,async tx=>{const old=(await tx.get(wallet)).data();if(old&&!Object.hasOwn(old,'lastMemory'))tx.update(wallet,{lastMemory:null,lastHarvest:null});}).catch(()=>{});},e=>{if(valid()){root.replaceChildren(el('p','Publica las nuevas reglas de Firebase para abrir Nuestro mundito.'));}}));
  for(const [name,assign] of [['mundoHabitaciones',v=>rooms=v],['mundoObjetos',v=>objects=v]])stops.push(onSnapshot(collection(db,name),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){assign(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw();}},()=>{}));
  const timer=setInterval(()=>{if(valid()&&!busy&&tab==='earn')draw();},30000);
  draw();return ()=>{active=false;clearInterval(timer);stops.forEach(s=>s());};
