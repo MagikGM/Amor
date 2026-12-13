@@ -1,0 +1,422 @@
+// Identificadores estables: precios también validados en firestore.rules.
+export const catalog = [
+  [
+    "patio",
+    "Patio",
+    500,
+    "zone",
+    "#b9d49a",
+    "yard"
+  ],
+  [
+    "cocina",
+    "Cocina",
+    2500,
+    "zone",
+    "#f2d6ab",
+    "room"
+  ],
+  [
+    "dormitorio",
+    "Dormitorio",
+    6000,
+    "zone",
+    "#dccbe8",
+    "room"
+  ],
+  [
+    "jardin",
+    "Jardín secreto",
+    18000,
+    "zone",
+    "#b3d4b9",
+    "yard"
+  ],
+  [
+    "terraza",
+    "Terraza de estrellas",
+    45000,
+    "zone",
+    "#b9c9e7",
+    "yard"
+  ],
+  [
+    "isla",
+    "Isla flotante",
+    250000,
+    "zone",
+    "#c7d8f1",
+    "yard"
+  ],
+  [
+    "maceta",
+    "Macetita",
+    1,
+    "object",
+    "#a6b97c",
+    "plant"
+  ],
+  [
+    "cojin",
+    "Cojín",
+    2,
+    "object",
+    "#e6a8bb",
+    "pillow"
+  ],
+  [
+    "vaso",
+    "Vasito",
+    2,
+    "object",
+    "#e6cb94",
+    "cup"
+  ],
+  [
+    "alfombra",
+    "Alfombra redonda",
+    5,
+    "object",
+    "#e9bd9c",
+    "rug"
+  ],
+  [
+    "lampara",
+    "Lámpara de mesa",
+    10,
+    "object",
+    "#f1d381",
+    "lamp"
+  ],
+  [
+    "cuadro",
+    "Cuadrito de amor",
+    15,
+    "object",
+    "#e9a1b1",
+    "frame"
+  ],
+  [
+    "reloj",
+    "Reloj de pared",
+    20,
+    "object",
+    "#ead4a4",
+    "clock"
+  ],
+  [
+    "mesa",
+    "Mesita",
+    35,
+    "object",
+    "#c4966b",
+    "table"
+  ],
+  [
+    "silla",
+    "Sillita",
+    45,
+    "object",
+    "#b5ca91",
+    "chair"
+  ],
+  [
+    "repisa",
+    "Repisa",
+    60,
+    "object",
+    "#bfa17e",
+    "shelf"
+  ],
+  [
+    "ventana",
+    "Ventana de arco",
+    80,
+    "object",
+    "#bdd6e7",
+    "window"
+  ],
+  [
+    "cama",
+    "Camita",
+    120,
+    "object",
+    "#e5b4c7",
+    "bed"
+  ],
+  [
+    "sofa",
+    "Sofá de dos",
+    180,
+    "object",
+    "#bdc9ae",
+    "sofa"
+  ],
+  [
+    "nevera",
+    "Refrigerador",
+    250,
+    "object",
+    "#bdd6e7",
+    "fridge"
+  ],
+  [
+    "biblioteca",
+    "Biblioteca",
+    350,
+    "object",
+    "#c69d7e",
+    "shelf"
+  ],
+  [
+    "columpio",
+    "Columpio",
+    550,
+    "object",
+    "#c7b08a",
+    "swing"
+  ],
+  [
+    "trampolin",
+    "Trampolín",
+    950,
+    "object",
+    "#a9c5df",
+    "trampoline"
+  ],
+  [
+    "fuente",
+    "Fuente",
+    1600,
+    "object",
+    "#b5d8e5",
+    "fountain"
+  ],
+  [
+    "piano",
+    "Piano de cola",
+    3200,
+    "object",
+    "#c4b2d9",
+    "piano"
+  ],
+  [
+    "telescopio",
+    "Telescopio",
+    5200,
+    "object",
+    "#b7c6e5",
+    "telescope"
+  ],
+  [
+    "invernadero",
+    "Invernadero",
+    9000,
+    "object",
+    "#9bcbb0",
+    "window"
+  ],
+  [
+    "carrusel",
+    "Carrusel mágico",
+    25000,
+    "object",
+    "#dfb3d5",
+    "swing"
+  ],
+  [
+    "arbol",
+    "Árbol de los sueños",
+    100000,
+    "luxury",
+    "#a9c48b",
+    "tree"
+  ],
+  [
+    "aurora",
+    "Cielo de auroras",
+    1000000,
+    "luxury",
+    "#a7a9e6",
+    "aurora"
+  ],
+  [
+    "wall_mint",
+    "Pared menta",
+    5,
+    "wall",
+    "#dbe9ce",
+    "swatch"
+  ],
+  [
+    "wall_rose",
+    "Pared rosa",
+    10,
+    "wall",
+    "#f5dbe3",
+    "swatch"
+  ],
+  [
+    "wall_sky",
+    "Pared cielo",
+    25,
+    "wall",
+    "#d9e8f7",
+    "swatch"
+  ],
+  [
+    "wall_lilac",
+    "Pared lavanda",
+    100,
+    "wall",
+    "#e2d7ed",
+    "swatch"
+  ],
+  [
+    "wall_peach",
+    "Pared durazno",
+    200,
+    "wall",
+    "#f5ddc3",
+    "swatch"
+  ],
+  [
+    "wall_night",
+    "Pared de medianoche",
+    3500,
+    "wall",
+    "#b5b8db",
+    "swatch"
+  ],
+  [
+    "floor_wood",
+    "Suelo de madera",
+    10,
+    "floor",
+    "#d7b894",
+    "swatch"
+  ],
+  [
+    "floor_sage",
+    "Suelo salvia",
+    20,
+    "floor",
+    "#b6c8a5",
+    "swatch"
+  ],
+  [
+    "floor_tile",
+    "Suelo de azulejo",
+    70,
+    "floor",
+    "#d7dce6",
+    "swatch"
+  ],
+  [
+    "floor_marble",
+    "Suelo de mármol",
+    800,
+    "floor",
+    "#f2e8df",
+    "swatch"
+  ],
+  [
+    "floor_cloud",
+    "Suelo de nubes",
+    12000,
+    "floor",
+    "#d1dff1",
+    "swatch"
+  ],
+  [
+    "roof_cream",
+    "Techo crema",
+    5,
+    "roof",
+    "#f4e6ce",
+    "swatch"
+  ],
+  [
+    "roof_pink",
+    "Techo rosa",
+    30,
+    "roof",
+    "#e8b5c2",
+    "swatch"
+  ],
+  [
+    "roof_blue",
+    "Techo azul",
+    60,
+    "roof",
+    "#a9c4e3",
+    "swatch"
+  ],
+  [
+    "roof_gold",
+    "Techo dorado",
+    2000,
+    "roof",
+    "#e6c580",
+    "swatch"
+  ],
+  [
+    "roof_star",
+    "Techo estrellado",
+    15000,
+    "roof",
+    "#8e95bf",
+    "swatch"
+  ],
+  [
+    "color_green",
+    "Tinte salvia",
+    2,
+    "color",
+    "#a8bf91",
+    "swatch"
+  ],
+  [
+    "color_pink",
+    "Tinte rosa",
+    5,
+    "color",
+    "#e7a9bb",
+    "swatch"
+  ],
+  [
+    "color_blue",
+    "Tinte azul",
+    10,
+    "color",
+    "#a9c7e1",
+    "swatch"
+  ],
+  [
+    "color_purple",
+    "Tinte lila",
+    25,
+    "color",
+    "#c4b3de",
+    "swatch"
+  ],
+  [
+    "color_gold",
+    "Tinte dorado",
+    100,
+    "color",
+    "#e7c275",
+    "swatch"
+  ],
+  [
+    "color_black",
+    "Tinte grafito",
+    250,
+    "color",
+    "#85858f",
+    "swatch"
+  ]
+];
+export const byId = Object.fromEntries(catalog.map(([id,name,price,type,color,shape])=>[id,{id,name,price,type,color,shape}]));
+export const home={id:'casa',name:'Casita',color:'#e9ddc9',shape:'room'};
+export const awards=[['g10','10 rondas cobradas',10,'games',2000],['g50','50 rondas cobradas',50,'games',12000],['g150','150 rondas cobradas',150,'games',50000],['g500','500 rondas cobradas',500,'games',200000],['g1000','1000 rondas cobradas',1000,'games',400000],['c10','10 cuidados',10,'careCount',1000],['c50','50 cuidados',50,'careCount',7000],['c200','200 cuidados',200,'careCount',40000],['s10','10 compras distintas',10,'owned',2000],['s25','25 compras distintas',25,'owned',15000]];
