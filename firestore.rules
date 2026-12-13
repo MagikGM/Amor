@@ -66,6 +66,49 @@ service cloud.firestore {
       allow update: if validoCarino() && request.time >= resource.data.updated + duration.value(60,'s');
     }
 
+    // Rondas de pareja: no se puede leer el voto ajeno antes de guardar el propio.
+    match /juegos/{tipo} {
+      function tipoValido() { return tipo in ['probable','prefieres']; }
+      function datosRonda() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['numero','ronda','abierta'])
+          && d.keys().hasOnly(['numero','ronda','abierta'])
+          && d.numero is int && d.numero >= 1 && d.numero <= 1000000
+          && d.ronda is string && d.ronda.matches('[A-Za-z0-9]{20}')
+          && d.abierta == request.time;
+      }
+      allow get: if esMiembro() && tipoValido();
+      allow create: if esMiembro() && tipoValido() && datosRonda() && request.resource.data.numero == 1;
+      allow update: if esMiembro() && tipoValido() && datosRonda()
+        && request.resource.data.numero == resource.data.numero + 1
+        && request.resource.data.ronda != resource.data.ronda
+        && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(resource.data.ronda)/respuestas/Marcos)
+        && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(resource.data.ronda)/respuestas/Fany);
+      match /rondas/{ronda}/respuestas/{quien} {
+        allow get: if esMiembro() && tipoValido() && quien in ['Marcos','Fany']
+          && (quien == perfil() || exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(ronda)/respuestas/$(perfil())));
+        allow create: if esMiembro() && tipoValido() && quien == perfil()
+          && get(/databases/$(database)/documents/juegos/$(tipo)).data.ronda == ronda
+          && request.resource.data.keys().hasAll(['choice','updated'])
+          && request.resource.data.keys().hasOnly(['choice','updated'])
+          && request.resource.data.choice in [0,1]
+          && request.resource.data.updated == request.time;
+      }
+    }
+    // Última nota dibujada por cada integrante. Sin acceso público ni sobrescritura ajena.
+    match /dibujitos/{quien} {
+      allow get: if esMiembro() && quien in ['Marcos','Fany'];
+      allow create, update: if esMiembro() && quien == perfil()
+        && request.resource.data.keys().hasAll(['image','updated'])
+        && request.resource.data.keys().hasOnly(['image','updated'])
+        && request.resource.data.image is string
+        && request.resource.data.image.size() > 100
+        && request.resource.data.image.size() <= 350000
+        && request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+        && request.resource.data.updated == request.time;
+      allow delete: if esMiembro() && quien == perfil();
+    }
+
     match /citas/{id} {
       allow read: if esMiembro();
       allow create: if esMiembro()

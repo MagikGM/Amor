@@ -199,3 +199,39 @@ body[data-section]:not([data-section="inicio"]) #notice:not(:empty){background:v
   .moodPicker{gap:5px}.moodChoice{min-height:54px}.affectionArea{padding:11px}
   .affectionButtons{gap:5px}.affectionButton{font-size:12px}
 }
+
+/* Juegos: azul pastel y dibujo con herramientas táctiles. */
+.blue{background:#e4eff9;--edge:#b9d3e7}
+.tileSymbol{display:grid;place-items:center;width:155px;height:108px;align-self:center;font:58px Georgia,serif;color:#527aa5}
+@media(min-width:761px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{padding-inline:17px}.tileTitle{font-size:clamp(23px,2.3vw,30px)}}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar nav{gap:2px}.bar nav button{padding:6px clamp(6px,2vw,13px)}}
+@media(max-width:580px){.cards{grid-template-columns:1fr}.tileSymbol{position:absolute;left:6px;top:12px;width:102px;height:93px;font-size:47px}}
+body[data-section="juegos"]{
+  --section-bg:#f3f8fc;--section-header:#fafdff;--section-surface:#fff;
+  --section-soft:#e5f0fa;--section-pale:#edf5fc;--section-selected:#d5e7f8;
+  --section-edge:#bfd6e8;--section-control:#7798b5;--section-accent:#365f87;
+  --section-hover:#294b6b;--section-ink:#32485c;--section-muted:#526a80;
+}
+.gameList{display:grid;gap:12px}
+.gameTile{display:flex;align-items:center;text-align:left;gap:14px;padding:18px;border:1px solid var(--section-edge);border-radius:17px;background:var(--section-soft);width:100%}
+.gameTile b{font:25px Georgia,serif;display:block}.gameTile small{display:block;margin-top:4px}
+.gameIcon{font-size:35px;flex:none}.gameTile:hover{background:var(--section-selected)}
+.gamePanel{padding:18px;border:1px solid var(--section-edge);border-radius:16px;background:white;margin:12px 0}
+.gameRound{font-size:12px;font-weight:bold;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.gamePrompt{font-size:clamp(25px,4.5vw,37px);line-height:1.15;margin:15px 0 20px}
+.gameChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gameChoice{min-height:85px;border:1px solid var(--section-edge);border-radius:15px;background:var(--section-soft);padding:12px;font-size:17px;font-weight:bold;overflow-wrap:anywhere}
+.gameChoice:hover{background:var(--section-selected)}
+.gameResult{display:grid;gap:8px;margin:16px 0}
+.gameResult p{padding:12px;background:var(--section-soft);border-radius:12px;margin:0}
+.gameFeedback{font-size:20px;font-weight:700;margin:12px 0;color:var(--section-accent)}
+.noteCanvas{display:block;width:100%;max-width:480px;height:auto;aspect-ratio:4/3;background:#fff;border:1px solid var(--section-edge);border-radius:12px;touch-action:none;cursor:crosshair;margin:12px auto}
+.noteTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.noteSwatch{width:36px;height:36px;border:2px solid #fff;outline:1px solid #bbc9d3;border-radius:50%;background:var(--swatch)}
+.noteSwatch[aria-pressed=true]{outline:3px solid #365f87}
+.noteTools label{display:flex;align-items:center;gap:8px;margin:0}.noteTools input[type=range]{padding:0;width:100px}
+.notePicture{display:block;width:100%;max-width:480px;aspect-ratio:4/3;object-fit:contain;border:1px solid #bfd6e8;border-radius:12px;margin:12px auto;background:white}
+.noteHome{border:1px solid #bfd6e8;background:#edf5fc;border-radius:18px;padding:16px 20px;margin-top:16px}
+.noteHome h2{font-size:25px;margin:0;color:#365f87}.noteHome .notePicture{max-width:300px}
+.noteHome .secondary{color:#365f87;border-color:#a5c2db;background:#fff}
+@media(max-width:580px){.gamePanel{padding:13px}.gameChoice{font-size:15px;padding:10px}.noteHome{padding:14px}.gameTile{padding:14px}.gameTile b{font-size:23px}}

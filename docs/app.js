@@ -2,11 +2,11 @@
 const $=id=>document.getElementById(id);
 const build=document.querySelector('meta[name="pollitos-version"]')?.content||'dev';
 const localModule=path=>import(path+'?v='+encodeURIComponent(build));
-const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita'};
+const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',juegos:'Juguemos juntitos'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null, pushModule=null;
-let stopCoupleHome=null;
+let stopCoupleHome=null,stopGames=null,stopNoteHome=null;
 let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
@@ -197,6 +197,9 @@ function render(){
   if(stopAlbum){stopAlbum();stopAlbum=null;}
   if(stopCoupleHome){stopCoupleHome();stopCoupleHome=null;}
   $('coupleHome').replaceChildren();$('coupleHome').hidden=true;
+  if(stopGames){stopGames();stopGames=null;}
+  if(stopNoteHome){stopNoteHome();stopNoteHome=null;}
+  $('noteHome').replaceChildren();$('noteHome').hidden=true;
   releasePhotos();
   $('session').textContent=state?'↪ Cerrar sesión':'↗ Iniciar sesión';
   $('menuProfile').textContent=state?(state.name==='Marcos'?'🫐 Marcos · Pollito':'🌸 Fany · Pollita'):'Nuestro rinconcito';
@@ -214,6 +217,9 @@ function render(){
       }else{
         host.textContent='Preparando sus mimitos…';
         const name=state.name;
+        localModule('./couple-games.js').then(({openNoteHome})=>{
+          if(version===diaryViewVersion&&state?.name===name&&view==='inicio')stopNoteHome=openNoteHome($('noteHome'),name);
+        }).catch(()=>{});
         localModule('./couple-home.js').then(({openCoupleHome})=>{
           if(version===diaryViewVersion&&state?.name===name&&view==='inicio')
             stopCoupleHome=openCoupleHome(host,name,notice);
@@ -225,6 +231,15 @@ function render(){
   $('viewTitle').textContent=sectionNames[view];
   if(!state){
     $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
+  }
+  if(view==='juegos'){
+    if(!googleMode){$('content').textContent='Los juegos compartidos están disponibles en la aplicación publicada.';return;}
+    $('content').textContent='Preparando sus juegos…';
+    const name=state.name;
+    localModule('./couple-games.js').then(({openGames})=>{
+      if(version===diaryViewVersion&&state?.name===name&&view==='juegos')stopGames=openGames($('content'),name);
+    }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudieron abrir los juegos. Recarga la página.';});
+    return;
   }
   if(googleMode){
     if(view==='diario'){
