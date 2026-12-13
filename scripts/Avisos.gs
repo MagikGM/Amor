@@ -6,7 +6,7 @@ const P_NOMBRES=['Marcos','Fany'];
 const P_URL='https://magikgm.github.io/Amor/';
 const P_TZ='America/Mexico_City';
 const P_CARPETA='Álbum de Marcos y Fany';
-const P_IDS=["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6","H1"];
+const P_IDS=["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6","H1","W1","W2","W3","W4"];
 function instalarAvisos(){
   // Comprueba acceso antes de instalar; no envía avisos históricos.
   revisarAvisos();
@@ -109,7 +109,8 @@ function revisarAvisos(){
       devices[n]=pList_('notificaciones/'+n+'/dispositivos').filter(d=>d.email&&d.token&&pGet_('miembros/'+encodeURIComponent(d.email))?.nombre===n);
     }
     const affection=Object.fromEntries(P_NOMBRES.map(n=>[n,pGet_('carinos/'+n)]));
-    const snapshot={affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
+    const world=pGet_('mundo/cartera');
+    const snapshot={world:world?{care:world.lastCare||null,daily:world.lastDaily||null,owned:world.owned||[],claimed:world.claimed||[]}:null,worldReminders:before?.worldReminders||{},affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
     for(const n of P_NOMBRES)for(const d of devices[n])snapshot.tests[n+':'+d.id]=d.testAt||null;
     // Primera ejecución: solo registrar estado, sin inundar con el historial.
     if(!before){pSave_(snapshot);return;}
@@ -141,6 +142,24 @@ function revisarAvisos(){
       if(event?.updated&&event.updated!==before.affection[other(n)]&&affectionText[event.kind]&&
          now.getTime()-Date.parse(event.updated)<3600000)
         add(n,'H1','♡ Un poquito de cariño','Tu '+partner(n)+' te mandó '+affectionText[event.kind]+'.',null,'H1-'+event.updated);
+    }
+    // Los avisos del mundo son optativos y no incluyen saldo ni datos privados.
+    if(world&&before.world){
+      const newItems=(world.owned||[]).filter(id=>!before.world.owned.includes(id));
+      const newAwards=(world.claimed||[]).filter(id=>!before.world.claimed.includes(id));
+      for(const n of P_NOMBRES){
+        if(newItems.length)add(n,'W3','Su mundito crece','Tienen nuevos objetos o zonas para explorar.','mundo','W3-'+(world.owned||[]).length);
+        if(newAwards.length)add(n,'W4','¡Un logro en equipo!','Consiguieron una nueva recompensa en su mundo.','mundo','W4-'+(world.claimed||[]).length);
+        if(clock>='10:00'&&clock<'20:00'){
+          const last=Date.parse(world.lastCare)||0,careKey=(world.lastCare||'first')+':'+n;
+          if((!last||now.getTime()-last>=86400000)&&snapshot.worldReminders[n]!==careKey){
+            snapshot.worldReminders[n]=careKey;add(n,'W1','Su pollito los espera','Cuando tengan tiempo, pásenle a dar unos mimitos.','mundo','W1-'+day);
+          }
+          const gift=Date.parse(world.lastDaily)||0;
+          if(clock>='17:00'&&clock<'18:00'&&(!gift||now.getTime()-gift>=72000000))
+            daily(n,'W2','Un regalito en su mundo','Ya pueden cobrar su regalo de dinero virtual.','mundo');
+        }
+      }
     }
     const known=new Set(before.plans);
     for(const p of plans)if(!known.has(p.id)&&!['helado','pizza','foto'].includes(p.id)&&P_NOMBRES.includes(p.autor)){
