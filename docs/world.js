@@ -1,7 +1,7 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards} from './world-catalog.js?v=2.6.0';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.6.0';
+import {catalog,byId,home,awards} from './world-catalog.js?v=2.6.1';
+import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.6.1';
 const initial=()=>({balance:100,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
