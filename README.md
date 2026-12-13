@@ -109,3 +109,6 @@ Dibujitos aparece primero en Juegos y en Inicio por encima de los ánimos; el bo
 ## Dibujitos 2.3.0
 
 Publicar reglas nuevas de Firestore. Galería compartida con autor, fecha y hora, cinco reacciones (una por persona y dibujo). Los últimos dibujos de versiones anteriores se archivan al abrir la galería o al siguiente envío de su autor, verificando que sean copias exactas. Bocetos privados en IndexedDB del dispositivo y cuenta, conservan tinta transparente y fondo; no sincronizan entre dispositivos. Inicio solo muestra el último dibujo recibido que no se haya marcado visto en ese dispositivo. Editor compacto, iconos SVG propios y transiciones que respetan preferencias de movimiento. No se cambia Apps Script; los iconos de notificaciones del sistema siguen dependiendo de Android/iOS.
+
+## Eliminar dibujos publicados (2.4.2)
+Publicar el archivo completo `firestore.rules` actualizado en Firebase Console → Firestore Database → Reglas. En Juegos → Dibujitos → Galería, cada integrante puede eliminar únicamente sus propios dibujos, previa confirmación. La eliminación es compartida y, si corresponde al último dibujo enviado, también retira su aviso de Inicio en una sola transacción. Los bocetos y las copias descargadas no se eliminan. No es necesario modificar Google Apps Script.
