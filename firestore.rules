@@ -156,6 +156,83 @@ service cloud.firestore {
     function mealCost(meal) { return {'basic':5,'fish':15,'rice':22,'soup':35,'bento':60,'feast':100,'royal':250}.get(meal,-1); }
     function worldPet() { return /databases/$(database)/documents/mundo/mascota; }
 
+
+    function carePath() { return /databases/$(database)/documents/mundo/cuidados; }
+    function supply(id) { return {'bite':[1,2,'food'],'basic':[3,12,'food'],'fish':[8,25,'food'],'rice':[12,30,'food'],'soup':[18,35,'food'],'bento':[30,45,'food'],'feast':[55,55,'food'],'royal':[100,75,'food'],'water':[2,25,'water'],'milk':[6,40,'water'],'juice':[12,55,'water']}.get(id,[0,0,'']); }
+    function cap(k) { return {'food':28800000,'water':28800000,'fun':43200000,'clean':43200000,'sleep':64800000}[k]; }
+    function max2(a,b) { return a > b ? a : b; }
+    function min2(a,b) { return a < b ? a : b; }
+    function boost(o,k,p,n) { return min2(n+cap(k),max2(n,o[k])+cap(k)*p/100); }
+    function careDelta(p,o) { return p.action == 'buy' ? -supply(p.item)[0] : p.action == 'bath' && o.balance >= 3 ? -3 : 0; }
+    function careCounts(p,o) { return p.action in ['eat','bath'] || (p.action == 'wake' && p.clock-o.sleepAt >= 900000); }
+    function careWallet(o,d,p,old) {
+      let count = careCounts(p,old);
+      return d.diff(o).affectedKeys().hasOnly(['balance','careCount','lastCare','careKind'])
+        && d.balance == o.balance + careDelta(p,o) && d.balance >= 0
+        && (count ? (d.careCount == o.careCount+1 && d.lastCare == request.time && d.careKind == p.action) :
+          (d.careCount == o.careCount && d.lastCare == o.lastCare && d.careKind == o.careKind));
+    }
+    function progressPrize(n) { return 30 + min2(n,60)*12; }
+    function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors']; }
+    function progressWallet(o,d) {
+      let k = d.progressGame;
+      let levels = o.get('levels',{});
+      let n = levels.get(k,0)+1;
+      let last = o.get('progressAt',null);
+      return d.diff(o).affectedKeys().hasOnly(['balance','games','levels','progressGame','progressAt'])
+        && progressGame(k) && n <= 1000000 && d.levels is map
+        && d.levels.diff(levels).affectedKeys().hasOnly([k]) && d.levels[k] == n
+        && d.progressAt == request.time && (last == null || request.time >= last + duration.value(10,'s'))
+        && d.games == o.games+1 && d.balance == o.balance+progressPrize(n);
+    }
+    match /mundo/cuidados {
+      function baseKeys() { return ['food','water','fun','clean','sleep','sleepAt','bed','stock','clock','action','item','at']; }
+      function validClock(d) { return d.clock is int && d.clock >= request.time.toMillis()-60000 && d.clock <= request.time.toMillis()+60000 && d.at == request.time; }
+      function changedCare(d,o,k) { return d.diff(o).affectedKeys().hasOnly(k.concat(['clock','action','item','at'])); }
+      function stockChange(d,o,amount) {
+        let id = d.item;
+        return supply(id)[0] > 0 && d.stock is map && d.stock.diff(o.stock).affectedKeys().hasOnly([id])
+          && d.stock[id] is int && d.stock[id] == o.stock[id]+amount && d.stock[id] >= 0 && d.stock[id] <= 99;
+      }
+      function consume(d,o) {
+        let f = supply(d.item);
+        let k = f[2];
+        return f[0] > 0 && o.sleepAt == 0 && changedCare(d,o,['stock',k]) && stockChange(d,o,-1)
+          && o[k] < d.clock+cap(k) && d[k] == boost(o,k,f[1],d.clock);
+      }
+      function placeBed(id) {
+        return id is string && id.matches('(cama|obj_bed_[a-z]+)(~([2-9]|1[0-9]|20))?')
+          && id in worldOwned() && exists(/databases/$(database)/documents/mundoObjetos/$(id));
+      }
+      function doCare(d,o) {
+        return (d.action == 'buy' && changedCare(d,o,['stock']) && stockChange(d,o,1))
+          || (d.action == 'eat' && consume(d,o))
+          || (d.action == 'bath' && o.sleepAt == 0 && changedCare(d,o,['clean']) && o.clean < d.clock+cap('clean') && d.clean == boost(o,'clean',40,d.clock))
+          || (d.action == 'sleep' && o.sleepAt == 0 && changedCare(d,o,['sleepAt','bed']) && d.sleepAt == d.clock && d.bed == d.item && placeBed(d.bed))
+          || (d.action == 'wake' && o.sleepAt > 0 && changedCare(d,o,['sleep','sleepAt','bed']) && d.sleepAt == 0 && d.bed == ''
+            && d.sleep == d.clock+min2(cap('sleep'),max2(0,o.sleep-o.sleepAt)+max2(0,d.clock-o.sleepAt)*3));
+      }
+      function play(d,o) {
+        let a = get(worldWallet()).data;
+        let b = getAfter(worldWallet()).data;
+        return d.action == 'play' && changedCare(d,o,['fun']) && d.fun == boost(o,'fun',8,d.clock)
+          && (b.games == a.games+1 || b.lastDiary > a.lastDiary);
+      }
+      allow get: if esMiembro();
+      allow create: if esMiembro() && exists(worldWallet()) && validClock(request.resource.data)
+        && request.resource.data == {
+          'food':request.resource.data.clock+21600000,'water':request.resource.data.clock+21600000,
+          'fun':request.resource.data.clock+32400000,'clean':request.resource.data.clock+32400000,
+          'sleep':request.resource.data.clock+48600000,'sleepAt':0,'bed':'',
+          'stock':{'bite':0,'basic':3,'fish':0,'rice':0,'soup':0,'bento':0,'feast':0,'royal':0,'water':3,'milk':0,'juice':0},
+          'clock':request.resource.data.clock,'action':'start','item':'','at':request.time
+        };
+      allow update: if esMiembro() && request.resource.data.keys().hasOnly(baseKeys()) && request.resource.data.keys().hasAll(baseKeys())
+        && validClock(request.resource.data) && request.resource.data.clock >= resource.data.clock
+        && (play(request.resource.data,resource.data) || (doCare(request.resource.data,resource.data)
+          && careWallet(get(worldWallet()).data,getAfter(worldWallet()).data,request.resource.data,resource.data)));
+    }
+
     match /mundo/cartera {
       function furniturePrice0(id) {
         return id.matches('obj_plant_[a-z]+') ? {"obj_plant_linen":3,"obj_plant_rose":4,"obj_plant_mint":4,"obj_plant_sky":5,"obj_plant_lilac":5,"obj_plant_honey":6,"obj_plant_berry":7,"obj_plant_peach":8,"obj_plant_ocean":11,"obj_plant_forest":13,"obj_plant_cream":15,"obj_plant_noir":21,"obj_plant_candy":27,"obj_plant_gold":45,"obj_plant_crystal":75,"obj_plant_cosmic":135}.get(id,-1) :
@@ -321,7 +398,7 @@ service cloud.firestore {
         && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
         && ((changed(['balance','lastDaily']) && request.resource.data.lastDaily == request.time
             && cooldown(resource.data.lastDaily,20) && request.resource.data.balance == resource.data.balance + bonus(resource.data))
-          || (changed(['balance','lastCare','careCount','careKind']) && (
+          || (!exists(carePath()) && changed(['balance','lastCare','careCount','careKind']) && (
               (request.resource.data.careKind == 'comer' && foodReward())
               || (request.resource.data.careKind == 'descansar' && needReward('descansar','sleep',4,0))
               || (request.resource.data.careKind == 'jugar' && needReward('jugar','fun',2,35))
@@ -332,8 +409,11 @@ service cloud.firestore {
           || (changed(['balance','games','lastProbable']) && gameReward('probable','lastProbable',150))
           || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',150))
           || (changed(['balance','lastDiary']) && diaryReward()));
-      allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance <= 1000000000
-        && (extraReward() || weeklyReward());
+      allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
+        && (extraReward() || weeklyReward() || progressWallet(resource.data,request.resource.data)
+          || (exists(carePath()) && getAfter(carePath()).data.at == request.time
+            && getAfter(carePath()).data.action in ['buy','eat','bath','wake']
+            && careWallet(resource.data,request.resource.data,getAfter(carePath()).data,get(carePath()).data)));
       allow update: if esMiembro() && !('lastMemory' in resource.data) && !('lastHarvest' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMemory','lastHarvest'])
         && request.resource.data.lastMemory == null && request.resource.data.lastHarvest == null;
