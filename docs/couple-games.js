@@ -76,8 +76,8 @@ function progressGame(host,id,parentValid){
  function grid(n){board.replaceChildren();board.style.setProperty('--cols',n);}
  const startBtn=btn('Empezar','secondary',start);startBtn.disabled=true;
  const claim=btn('Cobrar','primary',async()=>{if(!valid()||!won||busy)return;busy=true;claim.disabled=startBtn.disabled=true;try{const {claimWorldMini}=await mod(),n=await claimWorldMini(id,level);if(!valid())return;level++;won=false;claim.hidden=true;status.textContent='¡+$'+n+' para nosotros! · +8% diversión';heading.textContent='Nivel '+level+' · $'+prize();startBtn.textContent='Siguiente nivel';}catch(e){if(valid()){status.textContent=e.message||'No pudimos cobrar.';claim.disabled=false;}}finally{busy=false;if(valid())startBtn.disabled=false;}});
- claim.hidden=true;const refresh=btn('Actualizar nivel','secondary',load);const go=$el('button','Nuestro mundito ↗','secondary');go.type='button';go.dataset.go='mundo';row.append(startBtn,claim,refresh,go);panel.append(heading,status,board,row,$el('small','Los niveles se guardan entre los dos. Cada partida genera un reto distinto.','quiet'));host.append(panel);
- async function load(){clear();ready=false;won=false;claim.hidden=true;startBtn.disabled=true;try{const {worldLevel}=await mod();level=await worldLevel(id);if(valid()){ready=true;heading.textContent='Nivel '+level+' · $'+prize();status.textContent='¡Vamos a jugar!';startBtn.disabled=false;startBtn.textContent='Empezar';}}catch{if(valid())status.textContent='No pudimos cargar nuestro progreso. Reintenta.';}}
+ claim.hidden=true;const refresh=btn('Actualizar nivel','secondary',load);const go=$el('button','Nuestro mundito ↗','secondary');go.type='button';go.dataset.go='mundo';row.append(startBtn,claim,refresh,go);panel.append(heading,status,board,row,$el('small','Nuestro progreso se guarda entre los dos. Cada partida genera un reto distinto.','quiet'));host.append(panel);
+ async function load(){if(busy)return;clear();ready=false;won=false;claim.hidden=true;startBtn.disabled=true;try{const {worldLevel}=await mod();level=await worldLevel(id);if(valid()){ready=true;heading.textContent='Nivel '+level+' · $'+prize();status.textContent='¡Vamos a jugar!';startBtn.disabled=false;startBtn.textContent='Empezar';}}catch{if(valid())status.textContent='No pudimos cargar nuestro progreso. Reintenta.';}}
  function finish(){clear();locked=true;won=true;for(const b of board.querySelectorAll('button'))b.disabled=true;status.textContent='¡Nivel completado!';claim.textContent='Cobrar $'+prize();claim.hidden=false;claim.disabled=false;startBtn.disabled=true;}
  function lose(){clear();locked=true;status.textContent='¡Casi! Podemos intentarlo otra vez.';startBtn.textContent='Reintentar';startBtn.disabled=false;}
  function start(){if(!ready||busy||won)return;clear();locked=false;score=0;claim.hidden=true;startBtn.textContent='Reiniciar';const n=level;
@@ -123,7 +123,7 @@ function roundGame(host,db,name,type,parentValid){
       panel.append(grid,$el('p','La respuesta de tu '+nick(who)+' aparecerá después de guardar la tuya.','quiet'));return;
     }
     if(!otherLoaded||!other){
-      panel.append($el('p','Tu elección: '+choices[mine.choice],'gameFeedback'),$el('p','Tu respuesta está guardada. Cuando tu '+nick(who)+' conteste, podrán ver el resultado.','quiet'));return;
+      panel.append($el('p','Tu elección: '+choices[mine.choice],'gameFeedback'),$el('p','Tu respuesta está guardada. Cuando tu '+nick(who)+' conteste, podremos ver el resultado.','quiet'));return;
     }
     panel.append($el('p',mine.choice===other.choice?'¡Coincidieron! ♡':'¡Cada quien tiene su versión! ♡','gameFeedback'));
     const results=$el('div',null,'gameResult');
@@ -200,7 +200,7 @@ function gallery(host,db,name,parentValid){
  let active=true,stop=()=>{},max=12,legacy={},items=[],loading=true;const stops=[],busy=new Set();
  const migrating=new Set();
   let notice='';
- const valid=()=>active&&parentValid(),status=$el('p','Buscando sus dibujos…','quiet'),grid=$el('div',null,'noteArchiveGrid'),more=btn('Ver más dibujos','secondary',()=>{max+=12;subscribe();});more.hidden=true;
+ const valid=()=>active&&parentValid(),status=$el('p','Buscando nuestros dibujos…','quiet'),grid=$el('div',null,'noteArchiveGrid'),more=btn('Ver más dibujos','secondary',()=>{max+=12;subscribe();});more.hidden=true;
  status.setAttribute('role','status');host.append($el('p','Nuestros dibujos, del más reciente al más antiguo.','quiet'),status,grid,more);
  async function react(id,value,old){if(!valid()||busy.has(id))return;busy.add(id);try{await updateDoc(doc(db,'galeriaDibujos',id),{['reactions.'+name]:old===value?deleteField():value});}catch(e){if(valid())status.textContent=errorText(e);}finally{busy.delete(id);}}
  async function removeDrawing(data){
@@ -225,7 +225,7 @@ function gallery(host,db,name,parentValid){
   }
   function draw(){if(!valid())return;
  const rows=[...items,...Object.entries(legacy).filter(([who,d])=>d&&!d.galleryId&&!items.some(i=>i.id==='legacy-'+who)).map(([author,d])=>({...d,author,id:'legacy-'+author,legacy:true}))].sort((a,b)=>(b.updated?.toMillis?.()||0)-(a.updated?.toMillis?.()||0));
- status.textContent=notice||(loading?'Buscando sus dibujos…':rows.length?'Nuestros recuerdos dibujados ♡':'Todavía no hay dibujos.');grid.replaceChildren();
+ status.textContent=notice||(loading?'Buscando nuestros dibujos…':rows.length?'Nuestros recuerdos dibujados ♡':'Todavía no hay dibujos.');grid.replaceChildren();
  for(const data of rows){const pic=photo(data);if(!pic)continue;pic.loading='lazy';const card=$el('article',null,'noteArchiveCard');
  const show=btn(null,'noteImageButton',()=>{const d=$el('dialog',null,'noteViewer');d.append(btn('Cerrar ×','secondary',()=>d.close()),photo(data),$el('p',data.author+' · '+when(data),'quiet'));d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();});show.append(pic);
  card.append(show,$el('strong',data.author),$el('p',when(data),'quiet'));
