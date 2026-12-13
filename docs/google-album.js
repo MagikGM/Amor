@@ -96,7 +96,7 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       const opener=button('',()=>openPhoto(p),'photoOpen');
       opener.setAttribute('aria-label','Abrir '+p.title);
       const img=make('img');img.alt=p.title;img.src=p.thumb;img.loading='lazy';opener.append(img);
-      const names=make('p',p.paws.map(n=>n==='Fany'?'🌸 Fany':'🫐 Marcos').join(' · '));
+      const names=make('p',p.paws.map(n=>n==='Fany'?'🌟 Fany':'🥑 Marcos').join(' · '));
       const on=p.paws.includes(name);
       const paw=button(on?'Quitar mi huellita':'Dejar mi huellita 🐾',async()=>{
         paw.disabled=true;

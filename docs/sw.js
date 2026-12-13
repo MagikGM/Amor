@@ -1,7 +1,7 @@
 'use strict';
 // Solo se guarda una pantalla sin conexión. Nunca se cachean las respuestas,
 // fotos, tokens, peticiones a Firebase, Drive ni el código de la app.
-const CACHE='pollitos-offline-v2';
+const CACHE='pollitos-offline-v3';
 const OFFLINE=new URL('./offline.html',self.registration.scope).href;
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.add(new Request(OFFLINE,{cache:'reload'}))).then(()=>self.skipWaiting()));

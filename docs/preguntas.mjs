@@ -213,6 +213,6 @@ export const questions = [
   "¿Qué momento de este mes quisieras agradecerme?",
   "¿Cuál es tu manera favorita de reconciliarte con un día que empezó mal?",
   "¿Qué cosa chiquita te gustaría que hiciéramos mañana al despertar?",
-  "¿Qué parte de tu personalidad se parece más a un gatito fresa?",
+  "Si tu gatito de fruta pudiera hablar, ¿qué diría de ti?",
   "¿Qué te gustaría responder si algún día volvemos a leer este diario en voz alta?"
 ];

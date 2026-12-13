@@ -33,14 +33,24 @@ export function openGames(root,name,entry=null){
  const valid=()=>active&&getAuth().currentUser?.uid===uid;
  function close(){cleanup?.();cleanup=null;}
  function motion(){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)root.animate([{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});}
+ function gameIcon(id) {
+   const icon = $el('span', INFO[id][0], 'gameIcon');
+   icon.setAttribute('aria-hidden', 'true');
+   return icon;
+ }
+ function gameHeading(id) {
+   const title = $el('h2', null, 'gameHeading');
+   title.append(gameIcon(id), $el('span', INFO[id][1]));
+   return title;
+ }
  function menu(){close();root.replaceChildren($el('p','Un ratito para reír, conocerse y mandarse cariño.','quiet'));const grid=$el('div',null,'gameList');
-  for(const [id,[icon,title,description]] of Object.entries(INFO)){const b=btn(null,'gameTile',()=>open(id));const words=$el('span');words.append($el('b',title),$el('small',description));b.append($el('span',icon,'gameIcon'),words);grid.append(b);}root.append(grid);motion();}
- function note(tab='editor',id=null){if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2','Dibujitos'));
+  for(const [id,[,title,description]] of Object.entries(INFO)){const b=btn(null,'gameTile',()=>open(id));const words=$el('span');words.append($el('b',title),$el('small',description));b.append(gameIcon(id),words);grid.append(b);}root.append(grid);motion();}
+ function note(tab='editor',id=null){if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),gameHeading('nota'));
   const tabs=$el('div',null,'noteTabs'),body=$el('div');
   for(const [key,label] of [['editor','✎ Dibujar'],['drafts','▤ Bocetos'],['gallery','♡ Galería']]){const b=btn(label,'noteTab',()=>note(key));b.setAttribute('aria-pressed',String(tab===key));if(tab===key)b.disabled=true;tabs.append(b);}
   root.append(tabs,body);
   cleanup=tab==='editor'?drawing(body,db,name,valid,id,()=>note('drafts')):tab==='drafts'?draftList(body,uid,valid,x=>note('editor',x)):gallery(body,db,name,valid);motion();}
- function open(id){if(id==='nota')return note();if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),$el('h2',INFO[id][1]));const body=$el('div');root.append(body);cleanup=roundGame(body,db,name,id,valid);motion();}
+ function open(id){if(id==='nota')return note();if(!valid())return;close();root.replaceChildren(btn('← Todos los juegos','back',menu),gameHeading(id));const body=$el('div');root.append(body);cleanup=roundGame(body,db,name,id,valid);motion();}
  if(entry==='galeria')note('gallery');else if(entry==='nota')note();else menu();return ()=>{active=false;close();};
 }
 function roundGame(host,db,name,type,parentValid){

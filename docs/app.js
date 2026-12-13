@@ -143,7 +143,7 @@ async function prepareGoogleLogin() {
 }
 function prettyDay(day){return new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long',year:'numeric'});}
 function diaryHeading(content){
-  return '<div class="diaryHeading"><canvas width="200" height="138" class="cardCat" data-art="letter" aria-hidden="true"></canvas>'+content+'</div>';
+  return '<div class="diaryHeading">'+window.createCatArt('letter','cardCat').outerHTML+''+content+'</div>';
 }
 function entry(d){
   const opened=d.mine || revealed.has(d.day);
@@ -164,7 +164,7 @@ function diary(){
 function plans(){
   const pending=state.plans.filter(p=>!p.done),done=state.plans.filter(p=>p.done);
   const picked=pending.find(p=>p.id===selectedPlan);
-  return '<article class="panel sand"><h2>¿Qué hacemos hoy?</h2>'+(picked?'<h3>'+esc(picked.title)+'</h3>':'<p>Saquen un boleto con uno de sus planes pendientes.</p>')+
+  return '<article class="panel sand dateTicket"><div class="dateTicketHeading">'+window.createCatArt('ticket','dateTicketArt').outerHTML+'<h2>¿Qué hacemos hoy?</h2></div>'+(picked?'<h3 class="pickedPlan">'+esc(picked.title)+'</h3>':'<p>Saquen un boleto con uno de sus planes pendientes.</p>')+
     (pending.length?'<button class="primary" data-pick>Que el michi elija ✧</button>':'<p>Agreguen un plan para sacar otro boleto.</p>')+'</article>'+
     '<form class="panel" id="planForm"><label>Nuevo boletito<input maxlength="100" name="title" placeholder="Ir por un helado de chocolate" required></label><button class="secondary">Guardar plan</button></form>'+
     '<article class="panel"><h3>Por hacer</h3>'+pending.map(p=>'<div class="plan"><span>'+esc(p.title)+'</span><button class="secondary" data-done="'+esc(p.id)+'">Ya fuimos ♡</button></div>').join('')+'</article>'+
@@ -174,7 +174,7 @@ function album(){
   const photos=state.photos.filter(p=>!fav || p.paws.length===2);
   return '<details id="upload"><summary>Agregar una foto</summary><form id="photoForm"><label>Foto<input type="file" name="file" accept="image/*" required></label><label>Nombre del recuerdo<input name="title" maxlength="100" required></label><label>Cita relacionada<select name="plan"><option value="">Sin cita asociada</option>'+state.plans.filter(p=>p.done&&!state.photos.some(f=>f.plan===p.id)).map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('')+'</select></label><button class="primary">Guardar recuerdo</button></form></details>'+
     '<p class="group"><button class="secondary" data-filter="all" aria-pressed="'+!fav+'">Todas</button><button class="secondary" data-filter="both" aria-pressed="'+fav+'">Las que elegimos los dos</button></p>'+
-    (photos.length?'<div class="photoGrid">'+photos.map(p=>'<article><img data-photo="'+p.id+'" alt="'+esc(p.title)+'"><h3>'+esc(p.title)+'</h3><p>'+p.paws.map(n=>n==='Fany'?'🌸 Fany':'🫐 Marcos').join(' · ')+'</p><button class="secondary" data-paw="'+p.id+'" aria-pressed="'+p.paws.includes(state.name)+'">'+(p.paws.includes(state.name)?'Quitar mi huellita':'Dejar mi huellita 🐾')+'</button></article>').join('')+'</div>':'<p class="panel">'+(fav?'Aquí aparecerán las fotos que ambos elijan.':'Su álbum empieza con la primera foto que guarden juntos.')+'</p>');
+    (photos.length?'<div class="photoGrid">'+photos.map(p=>'<article><img data-photo="'+p.id+'" alt="'+esc(p.title)+'"><h3>'+esc(p.title)+'</h3><p>'+p.paws.map(n=>n==='Fany'?'🌟 Fany':'🥑 Marcos').join(' · ')+'</p><button class="secondary" data-paw="'+p.id+'" aria-pressed="'+p.paws.includes(state.name)+'">'+(p.paws.includes(state.name)?'Quitar mi huellita':'Dejar mi huellita 🐾')+'</button></article>').join('')+'</div>':'<p class="panel">'+(fav?'Aquí aparecerán las fotos que ambos elijan.':'Su álbum empieza con la primera foto que guarden juntos.')+'</p>');
 }
 function showCloudPlans(items,selection){
   state.plans=items;selectedPlan=selection;
@@ -203,7 +203,7 @@ function render(){
   $('noteHome').replaceChildren();$('noteHome').hidden=true;
   releasePhotos();
   $('session').textContent=state?'↪ Cerrar sesión':'↗ Iniciar sesión';
-  $('menuProfile').textContent=state?(state.name==='Marcos'?'🫐 Marcos · Pollito':'🌸 Fany · Pollita'):'Nuestro rinconcito';
+  $('menuProfile').textContent=state?(state.name==='Marcos'?'🥑 Marcos · Pollito':'🌟 Fany · Pollita'):'Nuestro rinconcito';
   document.body.dataset.section=view;
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
   for(const btn of document.querySelectorAll('nav button')) {
@@ -276,7 +276,6 @@ function render(){
     return;
   }
   $('content').innerHTML=view==='diario'?diary():view==='citas'?plans():album();
-  $('content').querySelectorAll('canvas[data-art]').forEach(drawCatArt);
   for(const img of document.querySelectorAll('[data-photo]')){
     request('photos/'+img.dataset.photo,undefined,true).then(blob=>{
       if(!img.isConnected)return;const url=URL.createObjectURL(blob);urls.add(url);img.src=url;
@@ -317,7 +316,6 @@ document.addEventListener('click',async e=>{
       revealed.add(d.open);
       const holder=b.closest('.diaryEntry');
       holder.innerHTML=entry(state.days.find(x=>x.day===d.open));
-      holder.querySelectorAll('canvas[data-art]').forEach(drawCatArt);
       return;
     }
     if('start' in d){if(confirm('¿Abrir hoy la primera pregunta para los dos?'))await save('start-diary',{});return;}

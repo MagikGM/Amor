@@ -60,9 +60,7 @@ export function openDiary(root, name) {
     version++;for(const stop of stops)stop();stops=[];
   }
   function catSticker(number){
-    const canvas=element('canvas',null,'cardCat');canvas.width=200;canvas.height=138;
-    canvas.dataset.art=number%2?'letter':'photo';canvas.setAttribute('aria-hidden','true');
-    window.drawCatArt(canvas);return canvas;
+    return window.createCatArt(number % 2 ? 'letter' : 'photo', 'cardCat');
   }
   function diaryHeading(cat,content){
     const row=element('div',null,'diaryHeading');

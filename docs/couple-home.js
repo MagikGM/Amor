@@ -11,7 +11,9 @@ const day=ms=>dateFmt.format(new Date(ms));
 const stamp=value=>value?.updated?.toMillis?.()||0;
 function el(tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;}
 function action(label,cls,fn){const x=el('button',label,cls);x.type='button';x.addEventListener('click',e=>{e.stopPropagation();fn();});return x;}
-function face(who,kind){const x=el('canvas',null,'moodArt');x.width=200;x.height=138;x.dataset.art=who==='Marcos'?'mood-marcos':'mood-fany';x.dataset.mood=kind||'';x.setAttribute('aria-hidden','true');window.drawCatArt(x);return x;}
+function face(who, kind) {
+  return window.createCatArt(who === 'Marcos' ? 'mood-marcos' : 'mood-fany', 'moodArt', kind);
+}
 export function openCoupleHome(root,name,notice){
   const db=getFirestore(),uid=getAuth().currentUser?.uid,other=name==='Marcos'?'Fany':'Marcos';
   const partner=name==='Marcos'?'pollita':'pollito',me=name==='Marcos'?'pollito':'pollita';
