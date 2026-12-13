@@ -94,7 +94,7 @@ function roundGame(host,db,name,type,parentValid){
   const valid=()=>active&&parentValid(),control=doc(db,'juegos',type),who=partner(name);
   const answer=(r,n)=>doc(db,'juegos',type,'rondas',r,'respuestas',n);
   const panel=$el('article',null,'gamePanel');host.append(panel);
-  function question(){const bank=BANK[type],entry=bank[(round.numero-1)%bank.length];return type==='probable'?[entry,['Marcos','Fany']]:['¿Qué prefieres?',entry];}
+  function question(){const bank=BANK[type],size=round.bank===2?bank.length:30,entry=bank[(round.numero-1)%size];return type==='probable'?[entry,['Marcos','Fany']]:['¿Qué prefieres?',entry];}
   function draw(){
     if(!valid())return;panel.replaceChildren();
     if(error)panel.append($el('p',error,'quiet'));
@@ -119,7 +119,7 @@ function roundGame(host,db,name,type,parentValid){
     results.append($el('p','Tú: '+choices[mine.choice]),$el('p',who+': '+choices[other.choice]));
     const next=btn('Siguiente preguntita →','primary',advance);next.disabled=busy;const reward=btn('Cobrar $150 para nuestro mundo','secondary',async()=>{
       if(!valid()||busy)return;busy=true;reward.disabled=true;next.disabled=true;
-      try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity(type);if(valid())reward.textContent='¡$150 compartidos!';}
+      try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity(type,round.ronda);if(valid())reward.textContent='¡$150 compartidos!';}
       catch(e){if(valid())reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message||'No se pudo cobrar';}
       finally{busy=false;if(valid())next.disabled=false;}
     });
@@ -128,12 +128,14 @@ function roundGame(host,db,name,type,parentValid){
   async function advance(){
     if(!valid()||busy)return;busy=true;error='';const expected=round?.ronda||null;draw();
     try{
+      if(expected&&mine&&other){try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity(type,expected);}catch{}}
+      if(!valid())return;
       await runTransaction(db,async tx=>{
         const current=await tx.get(control);const value=current.data();
         if((value?.ronda||null)!==expected)return;
         if(expected&&(!mine||!other))throw Error('Faltan respuestas.');
         const id=doc(collection(db,'juegos',type,'rondas')).id;
-        tx.set(control,{numero:(value?.numero||0)+1,ronda:id,abierta:serverTimestamp()});
+        tx.set(control,{numero:(value?.numero||0)+1,ronda:id,abierta:serverTimestamp(),bank:2});
       });
     }catch(e){error=errorText(e);}finally{busy=false;draw();}
   }
