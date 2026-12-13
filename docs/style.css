@@ -379,3 +379,8 @@ body[data-section="mundo"]{--section-bg:#faf6ff;--section-header:#fffaff;--secti
 @media(min-width:761px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}.tile{padding-inline:12px}.tileTitle{font-size:clamp(20px,2vw,27px)}.bar>nav{gap:3px}.bar>nav button{padding-inline:12px}}
 @media(max-width:580px){.worldHomeTile svg{position:absolute;left:6px;top:12px;width:102px;height:93px}.worldShop{grid-template-columns:repeat(2,minmax(0,1fr))}.worldTask button{padding:7px 10px}.bar>nav button{padding-inline:5px;font-size:12px}.worldTabs{gap:4px}.worldTabs button{font-size:12px}.worldScene{min-height:200px}}
 @media(prefers-reduced-motion:reduce){.worldMagic svg{animation:none}}
+
+/* Minijuegos y arrastre táctil. */
+.worldProp{touch-action:none}.worldPet svg{animation:world-pet 3s ease-in-out infinite}@keyframes world-pet{50%{transform:translateY(-3px)}}
+.worldAuroraSky{position:absolute;inset:0 0 35%;background:linear-gradient(150deg,#897bcf55,#b5e1cc88,#c6a6e355);background-size:250% 250%;animation:aurora-flow 7s ease-in-out infinite;pointer-events:none;z-index:1;mix-blend-mode:multiply}@keyframes aurora-flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.miniGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px auto;max-width:420px}.miniCell{aspect-ratio:1;border:1px solid #b9d3e7;border-radius:15px;background:#e4eff9;font-size:clamp(26px,7vw,45px);font-weight:bold;display:grid;place-items:center;touch-action:manipulation}.miniCell.miniMatched{background:#deedca;border-color:#a9c591;opacity:1}.miniPanel .gameFeedback{font-variant-numeric:tabular-nums}.miniPanel small{display:block;margin-top:12px}@media(prefers-reduced-motion:reduce){.worldPet svg,.worldAuroraSky{animation:none}}
