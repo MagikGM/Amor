@@ -124,7 +124,8 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       for(const photo of page.photos)photos.set(photo.id,photo);
       next=page.next;draw();
       say(photos.size?'':both?'Aquí aparecerán las fotos que ambos elijan.':'Guarden su primera foto juntos.');
-    }catch(e){if(version===v)say(e.message);}
+      return true;
+    }catch(e){if(version===v)say(e.message);return false;}
     finally{if(active && version===v){loading=false;more.hidden=!next;}}
   }
   form.oninput=()=>{uploadKey=null;};
@@ -141,7 +142,9 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       await connection.call('subir',{...sizes,title:label,plan:linked,requestId});
       if(!active)return;
       form.reset();uploadKey=null;uploadStatus.textContent='';upload.open=false;both=false;
-      await read(true);say('Recuerdo guardado.');
+      const loaded=await read(true);
+      if(active && loaded) say('Recuerdo guardado.');
+      else if(active) say('El recuerdo se guardó, pero no se pudo actualizar el álbum. '+status.textContent+' Pulsa Actualizar.');
     }catch(err){if(active)uploadStatus.textContent=err.message;}
     finally{submit.disabled=false;file.disabled=false;title.disabled=false;plan.disabled=false;}
   };

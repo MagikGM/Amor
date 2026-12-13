@@ -176,6 +176,7 @@ function render(){
   if(stopAlbum){stopAlbum();stopAlbum=null;}
   releasePhotos();
   $('session').textContent=state?state.name+' · Salir':'Entrar ↗';
+  document.body.dataset.section=view;
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
   for(const btn of document.querySelectorAll('nav button')) {
     if(btn.dataset.go===view) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
@@ -197,7 +198,10 @@ function render(){
       $('content').textContent='Buscando sus boletitos…';
       import('./google-plans.js').then(({connectPlans})=>{
         if(version!==diaryViewVersion)return;
-        cloudPlans=connectPlans(state.name,showCloudPlans,error=>{
+        cloudPlans=connectPlans(state.name,(items,selection)=>{
+          if(version===diaryViewVersion)showCloudPlans(items,selection);
+        },error=>{
+          if(version!==diaryViewVersion)return;
           if(cloudPlans)cloudPlans.stop();
           $('content').textContent=planError(error);
         });

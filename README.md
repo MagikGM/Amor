@@ -66,7 +66,16 @@ La portada y el banco de preguntas del código son visibles en un repositorio p�
 | docs/style.css | Colores, tipografía y diseño móvil |
 | docs/cats.js | Dibujos originales de los gatitos |
 | docs/app.js | Contador y acciones de la página |
-| docs/config.js | Dirección pública del backend |
+| docs/config.js | Dirección pública del backend y URL del álbum |
+| docs/drive-connection.js | Comunicación HTTPS autenticada con Apps Script |
 | questions.mjs | Banco de preguntas |
 | server.mjs | Cuentas, sesiones y datos privados |
 
+
+## Comprobación final antes de compartir
+
+- Abrir la portada y las tres secciones en celular; diario rosa, álbum morado y citas amarillo, con la portada original.
+- Desde las dos cuentas autorizadas, comprobar que el diario oculte el otro sobre hasta que ambos hayan contestado. Usar una pregunta real solo si desean iniciar el diario: la respuesta queda guardada.
+- Comprobar que un boleto agregado en una cuenta aparezca en la otra, elegirlo y verificar la sincronización de una cita completada.
+- Subir una foto de prueba, abrirla desde ambas cuentas y comprobar que las dos huellitas la incluyan en la selección común.
+- Verificar que una cuenta no autorizada no pueda acceder y que la carpeta de Drive siga restringida. No publicar fotos, respuestas ni credenciales en GitHub.

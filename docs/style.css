@@ -44,3 +44,75 @@ button:focus:not(:focus-visible),#viewTitle:focus{outline:none}
 .albumViewer>button{float:right;margin:0 0 8px 8px}
 .albumViewer>h3{overflow-wrap:anywhere}
 .albumViewer>img{display:block;clear:both;width:100%;max-height:68dvh;object-fit:contain;border-radius:8px}
+
+
+/* Cada rincón conserva los colores de su tarjeta de inicio.
+   Los tonos de texto y botones son más oscuros para mantener la legibilidad. */
+body[data-section="diario"]{
+  --section-bg:#fff6f7;--section-header:#fffafb;--section-surface:#fffdfd;
+  --section-soft:#fbe6e8;--section-pale:#fff0f2;--section-selected:#f5d5df;
+  --section-edge:#e7bdc5;--section-control:#b77d8d;--section-accent:#943d58;
+  --section-hover:#7d3049;--section-ink:#57343f;--section-muted:#77505e;
+}
+body[data-section="album"]{
+  --section-bg:#f8f5fc;--section-header:#fdfbff;--section-surface:#fffefe;
+  --section-soft:#eee9f6;--section-pale:#f6f0fc;--section-selected:#e5daf3;
+  --section-edge:#d3c8de;--section-control:#a28bb9;--section-accent:#69458b;
+  --section-hover:#54366f;--section-ink:#483650;--section-muted:#675574;
+}
+body[data-section="citas"]{
+  --section-bg:#fffaf0;--section-header:#fffdf7;--section-surface:#fffef9;
+  --section-soft:#fbefcb;--section-pale:#fff6df;--section-selected:#f4e0a5;
+  --section-edge:#e3cfa0;--section-control:#ac8b43;--section-accent:#805909;
+  --section-hover:#664500;--section-ink:#514022;--section-muted:#6e592d;
+}
+body[data-section]:not([data-section="inicio"]){
+  --ink:var(--section-ink);--muted:var(--section-muted);--line:var(--section-edge);
+  --berry:var(--section-accent);--cream:var(--section-bg);
+  background:var(--section-bg);color:var(--ink);
+}
+body[data-section]:not([data-section="inicio"]) header{background:var(--section-header)}
+body[data-section]:not([data-section="inicio"]) :is(footer,.back,.date){color:var(--section-muted)}
+body[data-section]:not([data-section="inicio"]) :is(footer span,.brand>span,.miniHeart,#viewTitle){color:var(--section-accent)}
+body[data-section]:not([data-section="inicio"]) nav [aria-current="page"]{
+  background:var(--section-soft);color:var(--section-accent);
+}
+body[data-section]:not([data-section="inicio"]) #session{border-color:var(--section-control)}
+#inside{--focus-color:var(--section-accent,#996677)}
+#inside :is(.panel,details,.photoGrid article){
+  background:var(--section-surface);border-color:var(--section-edge);
+}
+#inside :is(.panel.soft,.panel.sand,.questionCard){
+  background:var(--section-soft);border-color:var(--section-edge);
+}
+#inside .questionCard.pale{background:var(--section-pale);border-color:var(--section-edge)}
+#inside .primary,body[data-section]:not([data-section="inicio"]) #login .primary{
+  color:#fff;background:var(--section-accent);
+}
+#inside :is(.secondary,.backlink){
+  color:var(--section-accent);background:var(--section-surface);border-color:var(--section-control);
+}
+#inside button[aria-pressed="true"]{
+  color:var(--section-accent);background:var(--section-selected);border-color:var(--section-accent);
+}
+#inside :is(input,textarea,select),body[data-section]:not([data-section="inicio"]) dialog{
+  border-color:var(--section-control);
+}
+#inside :is(input,textarea,select){background:var(--section-surface);accent-color:var(--section-accent)}
+#inside .photoGrid img{background:var(--section-pale)}
+#inside .entry{background:var(--section-surface);border:1px solid var(--section-edge);border-radius:10px;padding:12px 14px}
+body[data-section]:not([data-section="inicio"]) :is(button,a,summary,input,select,textarea):focus-visible{
+  outline-color:var(--section-accent);
+}
+body[data-section]:not([data-section="inicio"]) #notice:not(:empty){background:var(--section-hover)}
+@media(hover:hover){
+  body[data-section]:not([data-section="inicio"]) :is(nav button,#session,.brand):hover{
+    color:var(--section-accent);background:var(--section-pale);
+  }
+  body[data-section]:not([data-section="inicio"]) nav [aria-current="page"]:hover{background:var(--section-selected)}
+  #inside .primary:hover,body[data-section]:not([data-section="inicio"]) #login .primary:hover{background:var(--section-hover)}
+  #inside :is(.secondary,.backlink,.archiveCard):hover{background:var(--section-selected)}
+}
+@media(prefers-reduced-motion:no-preference){
+  body,header,footer{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
+}
