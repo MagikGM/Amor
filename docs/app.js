@@ -2,11 +2,11 @@
 const $=id=>document.getElementById(id);
 const build=document.querySelector('meta[name="pollitos-version"]')?.content||'dev';
 const localModule=path=>import(path+'?v='+encodeURIComponent(build));
-const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',juegos:'Juguemos juntitos'};
+const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',juegos:'Juguemos juntitos',mundo:'Nuestro mundito'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null, pushModule=null;
-let stopCoupleHome=null,stopGames=null,stopNoteHome=null;
+let stopCoupleHome=null,stopGames=null,stopNoteHome=null,stopWorld=null;
 let gameEntry=null;
 let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
@@ -199,6 +199,7 @@ function render(){
   if(stopCoupleHome){stopCoupleHome();stopCoupleHome=null;}
   $('coupleHome').replaceChildren();$('coupleHome').hidden=true;
   if(stopGames){stopGames();stopGames=null;}
+  if(stopWorld){stopWorld();stopWorld=null;}
   if(stopNoteHome){stopNoteHome();stopNoteHome=null;}
   $('noteHome').replaceChildren();$('noteHome').hidden=true;
   releasePhotos();
@@ -232,6 +233,15 @@ function render(){
   $('viewTitle').textContent=sectionNames[view];
   if(!state){
     $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;
+  }
+  if(view==='mundo'){
+    if(!googleMode){$('content').textContent='El mundo compartido requiere la aplicación publicada con Firebase.';return;}
+    $('content').textContent='Abriendo su mundito…';
+    const name=state.name;
+    localModule('./world.js').then(({openWorld})=>{
+      if(version===diaryViewVersion&&state?.name===name&&view==='mundo')stopWorld=openWorld($('content'),name);
+    }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir su mundito. Recarga la página.';});
+    return;
   }
   if(view==='juegos'){
     if(!googleMode){$('content').textContent='Los juegos compartidos están disponibles en la aplicación publicada.';return;}
