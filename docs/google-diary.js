@@ -113,8 +113,8 @@ export function openDiary(root, name) {
         if(!valid() || receipts.size<2)return;
         const n=++update, mine=receipts.get(name), partner=receipts.get(other);
         form.hidden=mine;
-        if(!mine){status.textContent=partner?'Hay un sobre de '+other+' esperándote.':'Tu respuesta se revelará cuando ambos hayan contestado.';return;}
-        status.textContent=partner?'Ya se abrieron los dos sobres. La siguiente pregunta podrá abrirse otro día.':'Tu sobre está guardado. Falta el de '+other+'.';
+        if(!mine){status.textContent=partner?'Hay un sobre de '+other+' esperándote.':'Podremos leer nuestras respuestas cuando los dos hayamos contestado.';return;}
+        status.textContent=partner?'Ya abrimos nuestros dos sobres. Otro día podremos abrir la siguiente pregunta.':'Tu sobre está guardado. Falta el de '+other+'.';
         const who=partner?[name,other]:[name];
         try {
           const docs=await Promise.all(who.map(w=>getDocFromServer(ref('sobres',w))));
@@ -222,7 +222,7 @@ export function openDiary(root, name) {
   }
   function waiting(){
     panel.className='panel questionCard';
-    const cat=catSticker(1), title=element('h3','Un diario para los dos');
+    const cat=catSticker(1), title=element('h3','Nuestro diario');
     panel.replaceChildren(diaryHeading(cat,title),element('p',name==='Marcos'?'La primera pregunta se abrirá cuando tú decidas.':'Marcos abrirá la primera tarjeta para estrenar el diario.'));
     if(name==='Marcos'){
       panel.append(button('Empezar nuestro diario',async()=>{
