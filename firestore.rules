@@ -142,6 +142,94 @@ service cloud.firestore {
           || request.resource.data.reactions[perfil()] in ['love','cute','hug','wow','funny']);
     }
 
+
+    // Mundo compartido: el saldo solo cambia por una transición comprobable.
+    function worldWallet() {
+      return /databases/$(database)/documents/mundo/cartera;
+    }
+    function worldOwned() { return get(worldWallet()).data.owned; }
+    function worldZone(z) { return z == 'casa' || (z in ["patio","cocina","dormitorio","jardin","terraza","isla"] && z in worldOwned()); }
+    function worldStyle(id, allowed) { return id == '' || (id in allowed && id in worldOwned()); }
+
+    match /mundo/cartera {
+      function prices() { return {"patio":500,"cocina":2500,"dormitorio":6000,"jardin":18000,"terraza":45000,"isla":250000,"maceta":1,"cojin":2,"vaso":2,"alfombra":5,"lampara":10,"cuadro":15,"reloj":20,"mesa":35,"silla":45,"repisa":60,"ventana":80,"cama":120,"sofa":180,"nevera":250,"biblioteca":350,"columpio":550,"trampolin":950,"fuente":1600,"piano":3200,"telescopio":5200,"invernadero":9000,"carrusel":25000,"arbol":100000,"aurora":1000000,"wall_mint":5,"wall_rose":10,"wall_sky":25,"wall_lilac":100,"wall_peach":200,"wall_night":3500,"floor_wood":10,"floor_sage":20,"floor_tile":70,"floor_marble":800,"floor_cloud":12000,"roof_cream":5,"roof_pink":30,"roof_blue":60,"roof_gold":2000,"roof_star":15000,"color_green":2,"color_pink":5,"color_blue":10,"color_purple":25,"color_gold":100,"color_black":250}; }
+      function bonus(o) { return 250 + ('arbol' in o.owned ? 200 : 0) + ('aurora' in o.owned ? 1200 : 0); }
+      function changed(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+      function cooldown(t,hours) { return t == null || request.time >= t + duration.value(hours,'h'); }
+      function gameReward(tipo,field,amount) {
+        let d = request.resource.data;
+        let o = resource.data;
+        let game = get(/databases/$(database)/documents/juegos/$(tipo)).data;
+        return changed(['balance','games',field]) && d[field] == game.numero && d[field] > o[field]
+          && d.games == o.games + 1 && d.balance == o.balance + amount
+          && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(game.ronda)/respuestas/Marcos)
+          && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(game.ronda)/respuestas/Fany);
+      }
+      function diaryReward() {
+        let d = request.resource.data;
+        let o = resource.data;
+        let turn = get(/databases/$(database)/documents/estado/diario).data;
+        return changed(['balance','lastDiary']) && d.lastDiary == turn.numero && d.lastDiary > o.lastDiary
+          && d.balance == o.balance + 350
+          && exists(/databases/$(database)/documents/turnos/$(turn.turno)/entregas/Marcos)
+          && exists(/databases/$(database)/documents/turnos/$(turn.turno)/entregas/Fany);
+      }
+      function buy() {
+        let d = request.resource.data;
+        let o = resource.data;
+        let id = d.lastItem;
+        return changed(['balance','owned','lastItem']) && id in prices() && !(id in o.owned)
+          && d.owned is list && d.owned.size() == o.owned.size() + 1 && d.owned.hasAll(o.owned) && id in d.owned
+          && d.balance == o.balance - prices()[id] && d.balance >= 0;
+      }
+      function award() {
+        let d = request.resource.data;
+        let o = resource.data;
+        let a = {'g10':[10,'games',2000],'g50':[50,'games',12000],'g150':[150,'games',50000],'g500':[500,'games',200000],'g1000':[1000,'games',400000],'c10':[10,'careCount',1000],'c50':[50,'careCount',7000],'c200':[200,'careCount',40000],'s10':[10,'owned',2000],'s25':[25,'owned',15000]};
+        let id = d.lastAward;
+        return changed(['balance','claimed','lastAward']) && id in a && !(id in o.claimed)
+          && (a[id][1] == 'owned' ? o.owned.size() : o[a[id][1]]) >= a[id][0]
+          && d.claimed is list && d.claimed.size() == o.claimed.size() + 1 && d.claimed.hasAll(o.claimed) && id in d.claimed
+          && d.balance == o.balance + a[id][2];
+      }
+      allow get: if esMiembro();
+      allow create: if esMiembro() && request.resource.data == {
+        'balance':100,'owned':[],'lastItem':'','lastDaily':null,'lastCare':null,'careCount':0,'careKind':'',
+        'games':0,'lastProbable':0,'lastPrefieres':0,'lastDiary':0,'claimed':[],'lastAward':''
+      };
+      allow update: if esMiembro() && request.resource.data.keys().hasAll(resource.data.keys()) && request.resource.data.keys().hasOnly(resource.data.keys())
+        && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
+        && ((changed(['balance','lastDaily']) && request.resource.data.lastDaily == request.time
+            && cooldown(resource.data.lastDaily,20) && request.resource.data.balance == resource.data.balance + bonus(resource.data))
+          || (changed(['balance','lastCare','careCount','careKind']) && request.resource.data.lastCare == request.time
+            && cooldown(resource.data.lastCare,4) && request.resource.data.careCount == resource.data.careCount + 1
+            && request.resource.data.careKind in ['comer','jugar','mimos','descansar']
+            && request.resource.data.balance == resource.data.balance + 75)
+          || buy() || award()
+          || gameReward('probable','lastProbable',150) || gameReward('prefieres','lastPrefieres',150) || diaryReward());
+    }
+
+    match /mundoHabitaciones/{zone} {
+      allow get, list: if esMiembro();
+      allow create, update: if esMiembro() && worldZone(zone)
+        && request.resource.data.keys().hasOnly(['wall','floor','roof'])
+        && request.resource.data.keys().hasAll(['wall','floor','roof'])
+        && worldStyle(request.resource.data.wall,["wall_mint","wall_rose","wall_sky","wall_lilac","wall_peach","wall_night"])
+        && worldStyle(request.resource.data.floor,["floor_wood","floor_sage","floor_tile","floor_marble","floor_cloud"])
+        && worldStyle(request.resource.data.roof,["roof_cream","roof_pink","roof_blue","roof_gold","roof_star"]);
+    }
+    match /mundoObjetos/{id} {
+      allow get, list: if esMiembro();
+      allow create, update: if esMiembro() && id in ["maceta","cojin","vaso","alfombra","lampara","cuadro","reloj","mesa","silla","repisa","ventana","cama","sofa","nevera","biblioteca","columpio","trampolin","fuente","piano","telescopio","invernadero","carrusel","arbol","aurora"] && id in worldOwned()
+        && request.resource.data.keys().hasOnly(['zone','x','y','color'])
+        && request.resource.data.keys().hasAll(['zone','x','y','color'])
+        && worldZone(request.resource.data.zone)
+        && request.resource.data.x is int && request.resource.data.x >= 8 && request.resource.data.x <= 92
+        && request.resource.data.y is int && request.resource.data.y >= 18 && request.resource.data.y <= 86
+        && worldStyle(request.resource.data.color,["color_green","color_pink","color_blue","color_purple","color_gold","color_black"]);
+      allow delete: if esMiembro() && id in worldOwned();
+    }
+
     match /citas/{id} {
       allow read: if esMiembro();
       allow create: if esMiembro()
