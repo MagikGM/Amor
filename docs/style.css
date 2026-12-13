@@ -128,3 +128,65 @@ body[data-section]:not([data-section="inicio"]) #notice:not(:empty){background:v
 .pushSettingsDialog label{display:flex;align-items:center;gap:8px;font-weight:normal}
 .pushSettingsDialog input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--berry)}
 .pushSettingsDialog input[type=time]{width:auto;margin-left:auto}
+
+/* Menú de cuenta: el pie vuelve a ser solo la firma. */
+.menuToggle{display:grid;place-content:center;gap:5px;width:44px;height:44px;border:1px solid var(--section-edge,var(--line));border-radius:14px;flex:none;color:var(--berry)}
+.menuToggle span{display:block;width:21px;height:2px;background:currentColor;border-radius:3px}
+.menuToggle:hover{background:var(--section-soft,#fbe6e8)}
+.sideMenu{position:fixed;inset:0 auto 0 0;margin:0;width:min(330px,85vw);max-width:none;height:100%;height:100dvh;max-height:none;border:0;border-right:1px solid var(--line);border-radius:0 24px 24px 0;background:var(--section-header,#fffaf2);color:var(--ink);padding:max(22px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow:auto;box-shadow:8px 0 30px #38263324}
+.sideMenu[open]{display:flex;flex-direction:column}
+.sideMenu::backdrop{background:#33222070}
+.menuHeading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.menuHeading h2{font-size:31px;color:var(--berry);margin:0}
+#menuClose{width:42px;height:42px;border-radius:50%;font-size:30px;line-height:1;background:var(--section-soft,#fbe6e8)}
+.menuProfile{margin:20px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--section-soft,#fbe6e8);font-weight:700}
+.menuLinks{display:grid;gap:9px}
+.sideMenu .menuItem,.sideMenu #session{display:block;text-align:left;width:100%;margin:0;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--section-surface,#fffef9);font-size:15px;font-weight:700;color:var(--ink)}
+.sideMenu .menuItem:hover{background:var(--section-soft,#fbe6e8);color:var(--berry)}
+.menuFoot{margin:auto 0 0;padding-top:28px;color:var(--muted);font:italic 16px Georgia,serif}
+@media(max-width:760px){.menuToggle{margin-left:auto}}
+@media(display-mode:standalone){.sideMenu #installApp{display:none!important}}
+@media(prefers-reduced-motion:no-preference){
+  .sideMenu[open]{animation:menu-slide-in .24s cubic-bezier(.2,.75,.25,1)}
+  .sideMenu[open]::backdrop{animation:menu-fade-in .24s ease-out}
+  @keyframes menu-slide-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+  @keyframes menu-fade-in{from{opacity:0}to{opacity:1}}
+}
+/* Portada compartida, rosa y lavanda. */
+.coupleHome{margin-top:18px;padding:18px 22px;border:1px solid #e6cfc7;border-radius:20px;background:#fff8f2}
+.coupleHome h2{font-size:clamp(23px,3vw,30px);margin:0 0 4px}
+.coupleIntro{margin:0 0 12px;color:var(--muted);font-size:14px}
+.coupleGuest p{margin:5px 0 12px}
+.coupleGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.moodCard{padding:14px;min-width:0;border:1px solid #e7bdc5;border-radius:15px;background:#fbe6e8}
+.moodCard.marcos{background:#eee9f6;border-color:#d3c8de}
+.moodTop{display:flex;align-items:center;gap:10px;min-height:72px}
+.moodArt{display:block;width:82px;height:auto;flex:none;aspect-ratio:200/138}
+.moodName{font-weight:800;font-size:13px;color:var(--muted)}
+.moodValue{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.moodTime{font-size:11px;color:var(--muted)}
+.moodPicker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.moodChoice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 2px;min-height:57px;border:1px solid transparent;border-radius:10px;background:#fffdf8b5;font-size:11px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.moodChoice span{font-size:22px;line-height:1.2}
+.moodChoice[aria-pressed=true]{border-color:#a64055;background:#fffdf9;box-shadow:0 0 0 1px #a64055}
+.moodCard.marcos .moodChoice[aria-pressed=true]{border-color:#69458b;box-shadow:0 0 0 1px #69458b}
+.moodClear{font-size:12px;text-decoration:underline;text-underline-offset:3px;color:var(--muted);margin-top:8px;padding:5px 0}
+.affectionArea{position:relative;overflow:hidden;margin-top:13px;padding:14px;border:1px solid #e7c7ca;border-radius:15px;background:#fffdf9}
+.affectionArea h3{font-size:23px;margin:0 0 4px}
+.affectionButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.affectionButton{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;min-height:62px;border:1px solid #e7bdc5;background:#fff0f2;border-radius:12px;font-weight:700;font-size:13px}
+.affectionButton span{font-size:24px;line-height:1.2}
+.affectionButton:hover,.moodChoice:hover{background:#fff}
+.affectionMessage{padding:10px 12px;background:#f1eaf7;border:1px solid #d3c8de;border-radius:12px;margin:12px 0 0;font-size:14px;min-height:42px}
+.affectionStatus,.coupleStatus{font-size:12px;color:var(--muted);margin:7px 0 0}
+.loveBurst{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.loveBurst span{position:absolute;bottom:10px;left:var(--x);font-size:26px;animation:love-float .95s ease-out both;animation-delay:var(--delay)}
+@keyframes love-float{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-130px) scale(1.25)}}
+@media(prefers-reduced-motion:no-preference){.affectionButton:active,.moodChoice:active{transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){.loveBurst{display:none}}
+@media(max-width:580px){
+  .coupleHome{padding:14px;margin-top:14px}.coupleGrid{grid-template-columns:1fr;gap:9px}
+  .moodCard{padding:11px}.moodTop{min-height:60px}.moodArt{width:70px}
+  .moodPicker{gap:5px}.moodChoice{min-height:54px}.affectionArea{padding:11px}
+  .affectionButtons{gap:5px}.affectionButton{font-size:12px}
+}

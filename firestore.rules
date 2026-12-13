@@ -33,7 +33,7 @@ service cloud.firestore {
           && d.keys().hasOnly(['email','token','types','quiet','from','to','lastSeen','testAt'])
           && d.keys().hasAll(['email','token','types','quiet','from','to','lastSeen','testAt'])
           && d.email == correo() && d.token is string && d.token.size() > 10 && d.token.size() <= 4096
-          && d.types is list && d.types.size() <= 14 && d.types.hasOnly(["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6"])
+          && d.types is list && d.types.size() <= 15 && d.types.hasOnly(["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6","H1"])
           && d.quiet is bool && d.from is string && d.to is string
           && d.from.matches('([01][0-9]|2[0-3]):[0-5][0-9]') && d.to.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
           && d.lastSeen == request.time
@@ -41,6 +41,29 @@ service cloud.firestore {
       }
       allow get, delete: if propio();
       allow create, update: if propio() && valido();
+    }
+
+    // Solo los dos perfiles pueden leer el estado compartido; cada cual escribe el suyo.
+    match /animos/{quien} {
+      allow get: if esMiembro() && quien in ['Marcos','Fany'];
+      allow create, update: if esMiembro() && perfil() == quien
+        && request.resource.data.keys().hasAll(['kind','updated'])
+        && request.resource.data.keys().hasOnly(['kind','updated'])
+        && request.resource.data.kind in ['happy','sad','tired','stress','miss','mimos','love','hungry']
+        && request.resource.data.updated == request.time;
+      allow delete: if esMiembro() && perfil() == quien;
+    }
+    match /carinos/{quien} {
+      function validoCarino() {
+        return esMiembro() && perfil() == quien
+          && request.resource.data.keys().hasAll(['kind','updated'])
+          && request.resource.data.keys().hasOnly(['kind','updated'])
+          && request.resource.data.kind in ['hug','kiss','mimos','miss']
+          && request.resource.data.updated == request.time;
+      }
+      allow get: if esMiembro() && quien in ['Marcos','Fany'];
+      allow create: if validoCarino();
+      allow update: if validoCarino() && request.time >= resource.data.updated + duration.value(60,'s');
     }
 
     match /citas/{id} {

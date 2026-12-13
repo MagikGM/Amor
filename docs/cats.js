@@ -18,7 +18,7 @@ function drawCatArt(canvas) {
   function at(x,y,scale,angle,draw) {c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);draw();c.restore();}
   function heart(x,y,s,angle,color='#d87283') {at(x,y,s,angle,()=>path('M0 5 C-16 -10 -28 8 0 24 C28 7 16 -10 0 5Z',color,null));}
   function star(x,y,s) {at(x,y,s,0,()=>path('M0 -12 Q1 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -1 0 -12Z','#efbf68','#a67b48',1));}
-  function cat(blue=false) {
+  function cat(blue=false,mood='') {
     const fur=blue?'#8c91c5':'#e88188', shade=blue?'#7179ab':'#ce616d';
     path('M52 46 Q77 55 78 30 Q78 21 85 23 Q94 26 91 43 Q88 63 63 67',fur,ink,4);
     path('M-57 -26 Q-69 -51 -54 -63 Q-44 -68 -25 -53 Q-2 -66 25 -54 Q45 -74 54 -66 Q63 -56 58 -30 Q75 -7 67 19 Q67 42 48 56 Q41 68 22 65 Q-1 78 -24 65 Q-45 67 -55 50 Q-74 30 -68 5 Q-73 -10 -57 -26Z',fur,ink,4);
@@ -28,16 +28,26 @@ function drawCatArt(canvas) {
     }else{path('M-22 -53 L-31 -64 L-14 -61 L-15 -76 L0 -65 L10 -78 L14 -62 L32 -65 L23 -52 Q4 -43 -22 -53Z','#686f9b',ink,3);}
     path('M-48 -15 Q-52 -32 -43 -34 L-28 -26 Q-7 -33 21 -27 L38 -36 Q46 -37 45 -16 Q55 -7 49 8 Q43 26 16 31 Q-9 37 -34 26 Q-58 16 -48 -15Z','#fff9ee',ink,3.4);
     for(const x of [-13,-4,6]) path('M'+x+' -27 l1 7',null,'#c9bfc1',3);
-    ellipse(-24,-4,3.7,4.2,ink);ellipse(21,-4,3.7,4.2,ink);
+    if(mood==='tired'){path('M-30 -4 q6 5 12 0 M15 -4 q6 5 12 0',null,ink,3);}
+    else if(mood==='happy'||mood==='love'){path('M-30 0 q6 -10 12 0 M15 0 q6 -10 12 0',null,ink,3);}
+    else if(mood==='sad'||mood==='stress'){ellipse(-24,-4,3.7,4.2,ink);ellipse(21,-4,3.7,4.2,ink);path('M-30 -11 l10 -4 M15 -15 l10 4',null,ink,2);}
+    else{ellipse(-24,-4,3.7,4.2,ink);ellipse(21,-4,3.7,4.2,ink);}
     ellipse(-34,5,7,3.7,'#efa8b5');ellipse(31,5,7,3.7,'#efa8b5');
-    path('M-9 2 Q-5 10 -1 4 Q3 11 8 2',null,ink,3.4);
+    if(mood==='sad'||mood==='stress'||mood==='miss')path('M-8 10 Q0 1 8 10',null,ink,3);
+    else if(mood==='tired'||mood==='hungry')ellipse(0,7,4,5,ink);
+    else path('M-9 2 Q-5 10 -1 4 Q3 11 8 2',null,ink,3.4);
     path('M-47 -1 l-14 -3 M-48 6 l-14 3 M46 -2 l12 -4 M47 5 l13 2',null,ink,2.6);
     ellipse(-22,62,12,6,'#fff8ed',ink,3);ellipse(24,61,12,6,'#fff8ed',ink,3);
     ellipse(-38,31,8,6,'#fff8ed',ink,2.7);ellipse(37,30,8,6,'#fff8ed',ink,2.7);
     path('M-16 42 Q0 46 15 40',null,shade,2.4);
   }
   const art=canvas.dataset.art;
-  if(art==='couple'){
+  if(art==='mood-fany'||art==='mood-marcos'){
+    at(98,76,.69,0,()=>cat(art==='mood-marcos',canvas.dataset.mood||''));
+    if(['love','mimos','miss'].includes(canvas.dataset.mood))heart(163,31,.5,.12);
+    else if(canvas.dataset.mood==='happy')star(163,35,.7);
+    else if(canvas.dataset.mood==='tired'){c.font='bold 15px Georgia';c.fillStyle='#686f9b';c.fillText('Zz',153,37);}
+  }else if(art==='couple'){
     ellipse(280,263,192,15,'#ddc5b6');
     at(348,177,1.28,.12,()=>cat(true));at(205,177,1.31,-.10,()=>cat());
     heart(275,53,.9,-.12);heart(414,82,.5,.19,'#ca8197');heart(111,106,.53,-.3);

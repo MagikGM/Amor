@@ -4,6 +4,7 @@ const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemo
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null, pushModule=null;
+let stopCoupleHome=null;
 let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
@@ -77,7 +78,21 @@ async function go(next){
   if(motion)animation=main.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
   if(token) refresh();
 }
-function login(){ $('loginError').textContent='';$('login').showModal(); }
+const sideMenu=$('sideMenu'),menuToggle=$('menuToggle');
+function closeMenu(){if(sideMenu.open)sideMenu.close();}
+menuToggle.addEventListener('click',()=>{
+  if(!sideMenu.open){sideMenu.showModal();menuToggle.setAttribute('aria-expanded','true');}
+});
+$('menuClose').addEventListener('click',closeMenu);
+sideMenu.addEventListener('close',()=>{menuToggle.setAttribute('aria-expanded','false');});
+sideMenu.addEventListener('click',event=>{
+  if(event.target===sideMenu){
+    const r=sideMenu.getBoundingClientRect();
+    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu();
+  }
+  if(event.target.closest('#session,#pushSettings,#installApp'))closeMenu();
+},true);
+function login(){closeMenu();$('loginError').textContent='';$('login').showModal();}
 function googleMessage(error) {
   const messages={
     'permission-denied':'Esa cuenta no tiene acceso. Elige el correo registrado en miembros.',
@@ -178,14 +193,33 @@ function render(){
   if(stopDiary){stopDiary();stopDiary=null;}
   if(cloudPlans){cloudPlans.stop();cloudPlans=null;}
   if(stopAlbum){stopAlbum();stopAlbum=null;}
+  if(stopCoupleHome){stopCoupleHome();stopCoupleHome=null;}
+  $('coupleHome').replaceChildren();$('coupleHome').hidden=true;
   releasePhotos();
-  $('session').textContent=state?state.name+' · Salir':'Entrar ↗';
+  $('session').textContent=state?'↪ Cerrar sesión':'↗ Iniciar sesión';
+  $('menuProfile').textContent=state?(state.name==='Marcos'?'🫐 Marcos · Pollito':'🌸 Fany · Pollita'):'Nuestro rinconcito';
   document.body.dataset.section=view;
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
   for(const btn of document.querySelectorAll('nav button')) {
     if(btn.dataset.go===view) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
   }
-  if(view==='inicio'){ $('content').replaceChildren();return;}
+  if(view==='inicio'){
+    $('content').replaceChildren();
+    if(googleMode){
+      const host=$('coupleHome');host.hidden=false;
+      if(!state){
+        host.innerHTML='<div class="coupleGuest"><h2>Un poquito más cerca ♡</h2><p>Comparte cómo te sientes y mándale mimos a tu amor.</p><button class="primary" data-login>Entrar a nuestro rinconcito</button></div>';
+      }else{
+        host.textContent='Preparando sus mimitos…';
+        const name=state.name;
+        import('./couple-home.js').then(({openCoupleHome})=>{
+          if(version===diaryViewVersion&&state?.name===name&&view==='inicio')
+            stopCoupleHome=openCoupleHome(host,name,notice);
+        }).catch(()=>{if(version===diaryViewVersion)host.textContent='No se pudo abrir este rinconcito. Vuelve a entrar.';});
+      }
+    }
+    return;
+  }
   $('viewTitle').textContent=sectionNames[view];
   if(!state){
     $('content').innerHTML='<div class="panel soft"><h2>Un lugar para ustedes dos</h2><p>Entra con tu cuenta de Marcos o Fany para abrir este apartado.</p><button class="primary" data-login>Entrar a mi cuenta</button></div>';return;

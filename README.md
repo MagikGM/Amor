@@ -82,10 +82,14 @@ La portada y el banco de preguntas del código son visibles en un repositorio p�
 
 ## Instalar Pollitos como aplicación (PWA)
 
-En Android, abre `https://magikgm.github.io/Amor/` con Chrome y utiliza **Instalar Pollitos** al pie de la página si aparece, o el menú ⋮ → **Instalar aplicación** / **Añadir a pantalla de inicio**. Abre el icono de Pollitos. En iPhone, abre la misma URL en Safari y usa Compartir → Añadir a pantalla de inicio. La app conserva los servicios y las cuentas de la web; puede solicitar que vuelvas a iniciar sesión. No requiere APK ni tienda. La pantalla sin conexión no guarda fotos, sobres, tokens ni otros datos privados en Cache Storage. Para usar los apartados se requiere internet. Las notificaciones push requieren terminar la configuración descrita en `scripts/NOTIFICACIONES.md`; la clave pública VAPID ya está configurada y los permisos se solicitan únicamente cuando el usuario activa los avisos.
+En Android, abre `https://magikgm.github.io/Amor/` con Chrome y utiliza **Instalar Pollitos** en el menú ☰ si aparece, o el menú ⋮ → **Instalar aplicación** / **Añadir a pantalla de inicio**. Abre el icono de Pollitos. En iPhone, abre la misma URL en Safari y usa Compartir → Añadir a pantalla de inicio. La app conserva los servicios y las cuentas de la web; puede solicitar que vuelvas a iniciar sesión. No requiere APK ni tienda. La pantalla sin conexión no guarda fotos, sobres, tokens ni otros datos privados en Cache Storage. Para usar los apartados se requiere internet. Las notificaciones push requieren terminar la configuración descrita en `scripts/NOTIFICACIONES.md`; la clave pública VAPID ya está configurada y los permisos se solicitan únicamente cuando el usuario activa los avisos.
 
 Archivos de la PWA: `docs/manifest.webmanifest`, `docs/pwa.js`, `docs/sw.js`, `docs/offline.html` y `docs/icons/`. La ruta relativa del manifiesto conserva el alcance `/Amor/` de GitHub Pages. Para comprobar la instalación en Chrome, revisa DevTools → Application → Manifest y Service Workers, y realiza una prueba real en Android.
 
 ## Notificaciones de Pollitos
 
 Se preparó el cliente FCM y un servicio privado de Apps Script. Ver [configuración y pruebas](scripts/NOTIFICACIONES.md). No publicar ni copiar credenciales privadas al repositorio. Los avisos no contienen respuestas, títulos de fotos ni otros textos privados.
+
+## Portada interactiva y menú
+
+El menú ☰ se abre desde la izquierda e incluye cuenta, notificaciones e instalación. Inicio permite compartir ocho estados de ánimo, visibles solo para los dos y mostrados durante el día de Ciudad de México; se pueden cambiar o retirar. Los cuatro mimos se sincronizan en tiempo real, con animación y límite de un envío por minuto. Solo se muestra el último recibido durante 24 horas, sin historial. Publicar las reglas actualizadas para activar esta función. Para avisos push opcionales de mimos, seguir la sección H1 de [NOTIFICACIONES.md](scripts/NOTIFICACIONES.md). La versión local Node no incluye este rincón de Firebase.

@@ -6,7 +6,7 @@ const P_NOMBRES=['Marcos','Fany'];
 const P_URL='https://magikgm.github.io/Amor/';
 const P_TZ='America/Mexico_City';
 const P_CARPETA='Álbum de Marcos y Fany';
-const P_IDS=["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6"];
+const P_IDS=["D1","D2","D3","D4","A1","A2","A3","C1","E1","E2","E3","E4","E5","E6","H1"];
 function instalarAvisos(){
   // Comprueba acceso antes de instalar; no envía avisos históricos.
   revisarAvisos();
@@ -108,7 +108,8 @@ function revisarAvisos(){
     for(const n of P_NOMBRES){
       devices[n]=pList_('notificaciones/'+n+'/dispositivos').filter(d=>d.email&&d.token&&pGet_('miembros/'+encodeURIComponent(d.email))?.nombre===n);
     }
-    const snapshot={turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
+    const affection=Object.fromEntries(P_NOMBRES.map(n=>[n,pGet_('carinos/'+n)]));
+    const snapshot={affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
     for(const n of P_NOMBRES)for(const d of devices[n])snapshot.tests[n+':'+d.id]=d.testAt||null;
     // Primera ejecución: solo registrar estado, sin inundar con el historial.
     if(!before){pSave_(snapshot);return;}
@@ -132,6 +133,14 @@ function revisarAvisos(){
       }
       if(answered.Marcos&&answered.Fany&&(turn!==before.turn||!before.answered.Marcos||!before.answered.Fany))
         for(const n of P_NOMBRES)add(n,'D3','💌 Dos sobrecitos, un mismo amor','Ya pueden leer sus respuestas.','diario');
+    }
+    // Solo la muestra más reciente de cada persona por ciclo, sin avisos históricos al actualizar.
+    const affectionText={hug:'un abracito',kiss:'un besito',mimos:'unos mimitos',miss:'un «te extraño»'};
+    if(before.affection)for(const n of P_NOMBRES){
+      const event=affection[other(n)];
+      if(event?.updated&&event.updated!==before.affection[other(n)]&&affectionText[event.kind]&&
+         now.getTime()-Date.parse(event.updated)<3600000)
+        add(n,'H1','♡ Un poquito de cariño','Tu '+partner(n)+' te mandó '+affectionText[event.kind]+'.',null,'H1-'+event.updated);
     }
     const known=new Set(before.plans);
     for(const p of plans)if(!known.has(p.id)&&!['helado','pizza','foto'].includes(p.id)&&P_NOMBRES.includes(p.autor)){
