@@ -318,3 +318,11 @@ body[data-section="juegos"]{
 .moodChoice .pollitoIcon,.affectionButton .pollitoIcon{width:1.35em;height:1.35em}.gameIcon .pollitoIcon{width:1.1em;height:1.1em}.loveBurst .pollitoIcon{width:1.4em;height:1.4em}
 
 .noteStage,.noteDock,.noteQuick,.noteBrushes,.noteQuickColors,.noteStudio{min-width:0}.noteBrushes,.noteMiniPalette{max-width:100%;overscroll-behavior-x:contain}.noteTab[aria-pressed=true]:disabled{opacity:1;cursor:default}.noteDock .noteHistory{flex-wrap:wrap}.noteStudio .noteSwatch{transition:transform .15s ease,outline-color .15s ease}@media(prefers-reduced-motion:reduce){.noteStudio .noteSwatch{transition:none}}
+
+/* Una sola marca, con el mismo corazón y tipografía en el menú y encabezado. */
+.bar>.brand,.menuHeading>.brand{font:500 31px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.045em;color:var(--berry);margin:0;padding:0;white-space:nowrap}
+.bar>.brand>span,.menuHeading>.brand>span{font:inherit;color:inherit;margin:0}
+.tileSymbol .pollitoIcon{width:1.55em;height:1.55em;transform:rotate(-7deg)}
+.gameIcon .pollitoIcon{vertical-align:middle}
+@media(max-width:760px){.bar>.brand{font-size:31px}}
+@media(max-width:350px){.bar>.brand,.menuHeading>.brand{font-size:27px}}

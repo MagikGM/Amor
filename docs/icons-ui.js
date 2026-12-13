@@ -20,6 +20,7 @@
  '🌸':'<path d="M12 9C4-2 0 10 8 12c-10 5 1 13 4 4 3 9 14 1 4-4 8-2 4-14-4-3Z" fill="#f0a7ba"/><circle cx="12" cy="12" r="3" fill="#ffe0a0"/>',
  '🫐':'<path d="M13 6q0-5 6-4-1 4-6 5" fill="#97c6a5"/><circle cx="8" cy="14" r="6" fill="#b3bce6"/><circle cx="16" cy="14" r="6" fill="#929dd1"/><path d="m6 9 2 2 2-2m4 0 2 2 2-2" fill="none"/>',
  '🐾':'<ellipse cx="12" cy="16" rx="6.5" ry="5" fill="#eab1c3"/><ellipse cx="5" cy="9" rx="2.5" ry="3" fill="#eab1c3"/><ellipse cx="10" cy="5" rx="2.5" ry="3" fill="#eab1c3"/><ellipse cx="16" cy="5" rx="2.5" ry="3" fill="#eab1c3"/><ellipse cx="21" cy="9" rx="2.5" ry="3" fill="#eab1c3"/>',
+ '✏':'<path d="M4 16 15 4l5 5L9 21 3 22Z" fill="#f5cf79"/><path d="m15 4 2-2q1-1 2 0l3 3q1 1 0 2l-2 2Z" fill="#eca0b7"/><path d="m4 16 5 5-6 1Z" fill="#fff0d8"/><path d="m3 22 1-4 3 3Z" fill="#664656"/><path d="m13 6 5 5" fill="none" stroke="#fff6df" stroke-width="1.5"/><path d="m12 9-5 6" fill="none" stroke="#d59e49"/>',
  '👀':'<ellipse cx="7" cy="12" rx="5" ry="7" fill="#fff5e7"/><ellipse cx="17" cy="12" rx="5" ry="7" fill="#fff5e7"/><circle cx="8" cy="13" r="2.5" fill="#664656"/><circle cx="18" cy="13" r="2.5" fill="#664656"/>',
  '🔔':'<path d="M4 17q3-3 3-8a5 5 0 0 1 10 0q0 5 3 8Z" fill="#f4d299"/><path d="M10 20q2 3 4 0" fill="none"/>',
  '✦':'<path d="m12 1 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#f4d299"/>'
