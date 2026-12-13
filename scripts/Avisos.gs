@@ -79,6 +79,23 @@ function pQuiet_(d,clock){
   if(!d.quiet||d.from===d.to)return false;
   return d.from<d.to?(clock>=d.from&&clock<d.to):(clock>=d.from||clock<d.to);
 }
+// Agenda estable por semana ISO local (lunes a domingo). No se vuelve a sortear en cada ciclo.
+function pHash_(text){
+  let h=2166136261;
+  for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+  h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;return h>>>0;
+}
+function pSchedule_(day,name,id,center,spread,low,high){
+  const utc=new Date(day+'T12:00:00Z'),weekday=(utc.getUTCDay()+6)%7;
+  utc.setUTCDate(utc.getUTCDate()-weekday);
+  const week=utc.toISOString().slice(0,10),seed=week+'|'+name+'|'+id;
+  const count=low+pHash_(seed+'|count')%(high-low+1);
+  const order=[0,1,2,3,4,5,6].sort((a,b)=>pHash_(seed+'|day|'+a)-pHash_(seed+'|day|'+b));
+  return {selected:order.slice(0,count).includes(weekday),minute:center-spread+pHash_(day+'|'+name+'|'+id+'|time')%(2*spread+1)};
+}
+function pDue_(schedule,minute){
+  return schedule.selected&&minute>=schedule.minute&&minute<schedule.minute+35;
+}
 function pMask_(p){return (p.paws.includes('Marcos')?1:0)+(p.paws.includes('Fany')?2:0);}
 function revisarAvisos(){
   const lock=LockService.getScriptLock();if(!lock.tryLock(1000))return;
@@ -129,23 +146,27 @@ function revisarAvisos(){
       if(mask===3&&old!==3)for(const n of P_NOMBRES)add(n,'A3','💜 Un favorito en común','Otro recuerdito elegido por los dos.','album','A3-'+p.id);
     }
     const [year,month,date]=day.split('-').map(Number),months=(year-2026)*12+month-6;
+    const [hour,min]=clock.split(':').map(Number),minute=hour*60+min;
     for(const n of P_NOMBRES){
-      if(clock>='08:00'&&clock<'09:00')daily(n,'E3','☀️ Buenos días, '+you(n),'Que tengas un día precioso. ♡');
-      if(clock>='22:00'&&clock<'23:00')daily(n,'E4','🌙 A mimir, '+you(n),'Que descanses bonito. ♡');
-      if(clock>='19:00'&&clock<'20:00'&&turn&&!answered[n])daily(n,'D4','🌸 Tu preguntita te espera','Cuando tengas un ratito, '+you(n)+'.','diario');
+      // Saludos ocasionales, con minutos distintos y días elegidos por semana.
+      if(pDue_(pSchedule_(day,n,'E3',540,20,3,4),minute))
+        daily(n,'E3','☀️ Buenos días, '+you(n),'Que tengas un día precioso. ♡');
+      if(pDue_(pSchedule_(day,n,'E4',1380,20,3,4),minute))
+        daily(n,'E4','🌙 A mimir, '+you(n),'Que descanses bonito. ♡');
+      if(turn&&!answered[n]&&pDue_(pSchedule_(day,n,'D4',1140,20,3,4),minute))
+        daily(n,'D4','🌸 Tu preguntita te espera','Cuando tengas un ratito, '+you(n)+'.','diario');
       if(date===1&&months>0&&clock>='13:30'&&clock<'15:00'){
         if(month===6)daily(n,'E2','❤️ Feliz aniversario','Otro año escribiendo su historia juntos.');
         else daily(n,'E1','❤️ Un mesito más','¡Ya llevan '+months+' meses siendo pollitos!');
       }
-      // Dos tardes por semana, variables según la semana y sin repetir por día.
-      const dateUtc=new Date(day+'T12:00:00Z'),weekday=dateUtc.getUTCDay();
-      const week=Math.floor((dateUtc.getTime()-weekday*86400000)/604800000);
-      const random=((Math.imul(week,1103515245)+12345)>>>0);
-      const days=[1+(random%3),4+((random>>>8)%3)];
       const messages=['No olvides lo mucho que te quiere tu '+partner(n)+'.','Un abracito para ti, '+you(n)+'. ♡','Que nunca les falten motivos para sonreír juntos.'];
-      if(days.includes(weekday)&&clock>='15:00'&&clock<'16:00')daily(n,'E5','♡ Un poquito de amor',messages[(random+weekday)%messages.length]);
+      if(pDue_(pSchedule_(day,n,'E5',930,25,2,2),minute))
+        daily(n,'E5','♡ Un poquito de amor',messages[pHash_(day+'|'+n+'|message')%messages.length]);
+      // Una sola invitación por periodo de ausencia, después de 24 horas completas.
+      // No molestar de madrugada ni consumir el aviso si todos los teléfonos lo silencian.
       const last=Math.max(0,...devices[n].map(d=>Date.parse(d.lastSeen)||0));
-      if(last&&now.getTime()-last>=3*86400000){
+      if(last&&now.getTime()-last>=86400000&&clock>='10:00'&&clock<'20:00'&&
+         devices[n].some(d=>d.types?.includes('E6')&&!pQuiet_(d,clock))){
         const key=new Date(last).toISOString();
         if(snapshot.inactive[n]!==key){snapshot.inactive[n]=key;add(n,'E6','🐾 Te extrañamos, '+you(n),'Su rinconcito te espera cuando quieras volver.');}
       }

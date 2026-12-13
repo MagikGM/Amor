@@ -12,7 +12,7 @@ const deviceId=()=>{
   return id;
 };
 const userRef=name=>doc(getFirestore(),'notificaciones',name,'dispositivos',deviceId());
-const defaults=()=>({types:ALL.slice(),quiet:false,from:'23:00',to:'07:00'});
+const defaults=()=>({types:ALL.slice(),quiet:false,from:'23:30',to:'07:00'});
 function node(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
 function enqueue(fn){const task=working.then(fn);working=task.catch(()=>{});return task;}
 function valid(s){return session===s && getAuth().currentUser?.uid===s.uid;}
@@ -39,6 +39,8 @@ async function refresh(s){
 }
 function touch(){const s=session;if(s && !document.hidden && Date.now()-lastTouch>300000){lastTouch=Date.now();enqueue(()=>refresh(s));}}
 window.addEventListener('focus',touch);document.addEventListener('visibilitychange',touch);
+// Mantener la última actividad al día si la app permanece abierta.
+setInterval(touch,10*60*1000);
 export function disconnectPush(){
   session=null;stopMessage?.();stopMessage=null;lastTouch=0;button.hidden=true;
   if(dialog?.open)dialog.close();
@@ -61,7 +63,14 @@ export async function beforePushLogout(){
   const s=session;if(!s)return;
   await enqueue(async()=>{
     if(!valid(s))return;
-    const saved=await load(s);
+    let saved;
+    try{saved=await load(s);}
+    catch(error){
+      // Antes de publicar las reglas no existe una suscripción accesible.
+      // Revocar el token local si es posible antes de cerrar sesión.
+      if(await isSupported())await deleteToken(getMessaging());
+      return;
+    }
     if(saved){
       // No dejar un teléfono compartido recibiendo avisos del perfil anterior.
       await deleteDoc(s.ref);
@@ -82,6 +91,7 @@ button.onclick=async()=>{
     const prefs=saved||defaults();
     status.textContent=saved?'Activadas en este teléfono.':'Actívalas solo si quieres recibir avisos de Pollitos.';
     const fields=node('fieldset'),legend=node('legend','¿Qué avisos quieres recibir?');fields.append(legend);
+    fields.append(node('small','Los saludos son ocasionales (3 o 4 días por semana). Los avisos de actividad se envían cuando ocurre algo.'));
     const inputs={};
     for(const [id,label] of Object.entries(TYPES)){
       const row=node('label'),check=node('input');check.type='checkbox';check.checked=prefs.types.includes(id);
@@ -111,7 +121,7 @@ button.onclick=async()=>{
           if(!valid(s))return;if(!token)throw Error('No se pudo registrar el teléfono.');
           const current=await load(s);
           if(!valid(s))return;
-          await setDoc(s.ref,{email:s.email,token,types:ALL.filter(id=>inputs[id].checked),quiet:quiet.checked,from:from.value||'23:00',to:to.value||'07:00',lastSeen:serverTimestamp(),testAt:current?.testAt||null});
+          await setDoc(s.ref,{email:s.email,token,types:ALL.filter(id=>inputs[id].checked),quiet:quiet.checked,from:from.value||'23:30',to:to.value||'07:00',lastSeen:serverTimestamp(),testAt:current?.testAt||null});
         });
         if(valid(s)){status.textContent='Notificaciones activadas en este teléfono.';save.textContent='Guardar preferencias';off.hidden=test.hidden=false;}
       }catch(error){status.textContent=error.message||'No se pudieron activar las notificaciones.';}finally{busy(false);}
