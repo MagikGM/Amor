@@ -22,14 +22,15 @@ export async function claimWorldMini(type){
  });
 }
 const activities={probable:['juegos','probable','lastProbable',150],prefieres:['juegos','prefieres','lastPrefieres',150],diario:['estado','diario','lastDiary',350]};
-export async function claimWorldActivity(type){
+export async function claimWorldActivity(type,expected=null){
  const a=activities[type];if(!a)throw Error('Actividad desconocida.');
  const db=getFirestore();
  return runTransaction(db,async tx=>{
   const wallet=ref(db),wSnap=await tx.get(wallet);
   if(!wSnap.exists())throw Error('Abre Nuestro mundito y crea la cartera primero.');
   const w=wSnap.data(),ctrl=(await tx.get(doc(db,a[0],a[1]))).data();
-  if(!ctrl||ctrl.numero<=w[a[2]])throw Error('No hay una recompensa nueva para cobrar.');
+  if(!ctrl||(expected&&(type==='diario'?ctrl.turno:ctrl.ronda)!==expected))throw Error('La actividad ya cambió.');
+  if(ctrl.numero<=w[a[2]])throw Error('Esa recompensa ya se cobró.');
   const paths=type==='diario'?['turnos',ctrl.turno,'entregas']:['juegos',type,'rondas',ctrl.ronda,'respuestas'];
   const checks=await Promise.all(['Marcos','Fany'].map(n=>tx.get(doc(db,...paths,n))));
   if(checks.some(s=>!s.exists()))throw Error('Primero tienen que participar los dos.');
@@ -122,7 +123,7 @@ export function openWorld(root,name){
   const tasks=el('article',null,'panel');tasks.append(el('h3','Maneras de ganar dinero'),el('p','El dinero es ficticio y compartido. No hay pagos reales ni pérdida de dinero por ausentarse.','quiet'));
   const d=button('Cobrar regalo · '+money(daily(w)),collectDaily,'primary');d.disabled=busy||!cooldown(w.lastDaily,20);tasks.append(d,el('p','Regalo disponible cada 20 horas. Los objetos exclusivos aumentan su importe.','quiet'));
   for(const [key,label,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','juegos'],['prefieres','¿Qué prefieres?','juegos']]){const row=el('div',null,'worldTask');row.append(el('span',label+' · '+money(activities[key][3])));const b=button('Cobrar',()=>action(()=>claimWorldActivity(key),'¡Recompensa compartida!'));b.disabled=busy;const go=el('button','Ir ↗','secondary');go.type='button';go.dataset.go=section;row.append(b,go);tasks.append(row);}
-  tasks.append(el('p','Cobren cada ronda o pregunta terminada antes de pasar a la siguiente. Solo se cobra una vez entre ambos.','quiet'));body.append(tasks);
+  tasks.append(el('p','Las recompensas se cobran al avanzar a la siguiente ronda o pregunta; también pueden cobrarlas aquí. Solo se pagan una vez entre ambos.','quiet'));body.append(tasks);
   const mini=el('article',null,'panel');mini.append(el('h3','Minijuegos individuales'),el('p','Jueguen cuando quieran: el premio de cada minijuego se puede cobrar una vez cada 30 minutos entre los dos.','quiet'));for(const [id,title,field,price] of [['memory','Memoria de frutas','lastMemory',220],['harvest','Cosecha rápida','lastHarvest',180]]){const row=el('div',null,'worldTask');row.append(el('span',title+' · '+money(price)+(cooldown(w[field],.5)?' disponible':' en descanso')));const go=el('button','Jugar ↗','secondary');go.type='button';go.dataset.go='juegos';go.dataset.game=id;row.append(go);mini.append(row);}body.append(mini);
   const aBox=el('article',null,'panel');aBox.append(el('h3','Misiones y logros iniciales'));for(const a of awards){const count=a[3]==='owned'?w.owned.length:w[a[3]],done=w.claimed.includes(a[0]);const row=el('div',null,'worldTask');const txt=el('div');txt.append(el('strong',a[1]),el('small',Math.min(count,a[2])+'/'+a[2]+' · '+money(a[4])));const b=button(done?'Cobrado':'Cobrar',()=>achieve(a));b.disabled=busy||done||count<a[2];row.append(txt,b);aBox.append(row);}body.append(aBox);
  }
