@@ -1,10 +1,10 @@
 'use strict';
 // Solo se guarda una pantalla sin conexión. Nunca se cachean las respuestas,
 // fotos, tokens, peticiones a Firebase, Drive ni el código de la app.
-const CACHE='pollitos-offline-v1';
+const CACHE='pollitos-offline-v2';
 const OFFLINE=new URL('./offline.html',self.registration.scope).href;
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.add(OFFLINE)));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.add(new Request(OFFLINE,{cache:'reload'}))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
   event.waitUntil(Promise.all([
@@ -14,10 +14,18 @@ self.addEventListener('activate',event=>{
 });
 self.addEventListener('fetch',event=>{
   const req=event.request;
-  if(req.method!=='GET' || req.mode!=='navigate')return;
+  if(req.method!=='GET')return;
   const url=new URL(req.url),scope=new URL(self.registration.scope);
-  if(url.origin!==scope.origin || ![scope.pathname,scope.pathname+'index.html'].includes(url.pathname))return;
-  event.respondWith(fetch(req).catch(async()=>{
+  if(url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;
+  // Revalidar recursos propios; no interceptar Firebase, Drive, FCM ni otras API.
+  if(req.mode!=='navigate'){
+    if(/\.(?:m?js|css)$/.test(url.pathname))
+      event.respondWith(fetch(req,{cache:'no-cache'}));
+    return;
+  }
+  if(![scope.pathname,scope.pathname+'index.html'].includes(url.pathname))return;
+  // La página se solicita siempre a la red, evitando el HTML antiguo del caché HTTP.
+  event.respondWith(fetch(req,{cache:'no-store'}).catch(async()=>{
     const page=await caches.match(OFFLINE,{cacheName:CACHE});
     return page || new Response('Sin conexión. Vuelve a intentarlo.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
   }));

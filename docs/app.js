@@ -1,5 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const build=document.querySelector('meta[name="pollitos-version"]')?.content||'dev';
+const localModule=path=>import(path+'?v='+encodeURIComponent(build));
 const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
@@ -9,7 +11,7 @@ let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
 const linkedView=new URLSearchParams(location.search).get('open');
-let state=null, view=Object.hasOwn(sectionNames,linkedView)?linkedView:'inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
+let state=null, view=Object.prototype.hasOwnProperty.call(sectionNames,linkedView)?linkedView:'inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
 const urls=new Set();
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notice(msg){$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{$('notice').textContent='';},4500);}
@@ -59,7 +61,7 @@ function changeNickname(){
 changeNickname();setInterval(changeNickname,6500);
 let transitionId=0, animation;
 async function go(next){
-  const destination=Object.hasOwn(sectionNames,next)?next:'inicio';
+  const destination=Object.prototype.hasOwnProperty.call(sectionNames,next)?next:'inicio';
   const id=++transitionId;
   animation?.cancel();
   if(destination===view){render();return;}
@@ -90,7 +92,7 @@ sideMenu.addEventListener('click',event=>{
     const r=sideMenu.getBoundingClientRect();
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu();
   }
-  if(event.target.closest('#session,#pushSettings,#installApp'))closeMenu();
+  if(event.target.closest('#session,#pushSettings,#installApp,#updateApp'))closeMenu();
 },true);
 function login(){closeMenu();$('loginError').textContent='';$('login').showModal();}
 function googleMessage(error) {
@@ -112,7 +114,7 @@ async function prepareGoogleLogin() {
   button.textContent='Continuar con Google';
   button.disabled=true;
   try {
-    googleAccess=await import('./google-access.js');
+    googleAccess=await localModule('./google-access.js');
     googleAccess.watchProfile(name=>{
       state=name?{name}:null;
       albumPlan=null;
@@ -121,7 +123,7 @@ async function prepareGoogleLogin() {
       if(name && $('login').open) $('login').close();
       render();
       if(name && window.FANY_VAPID_KEY){
-        import('./push-settings.js').then(mod=>{if(state?.name===name){pushModule=mod;mod.connectPush(name,notice);}}).catch(()=>{});
+        localModule('./push-settings.js').then(mod=>{if(state?.name===name){pushModule=mod;mod.connectPush(name,notice);}}).catch(()=>{});
       }else{pushModule?.disconnectPush();$('pushSettings').hidden=true;}
     },error=>{
       const message=googleMessage(error);
@@ -212,7 +214,7 @@ function render(){
       }else{
         host.textContent='Preparando sus mimitos…';
         const name=state.name;
-        import('./couple-home.js').then(({openCoupleHome})=>{
+        localModule('./couple-home.js').then(({openCoupleHome})=>{
           if(version===diaryViewVersion&&state?.name===name&&view==='inicio')
             stopCoupleHome=openCoupleHome(host,name,notice);
         }).catch(()=>{if(version===diaryViewVersion)host.textContent='No se pudo abrir este rinconcito. Vuelve a entrar.';});
@@ -227,14 +229,14 @@ function render(){
   if(googleMode){
     if(view==='diario'){
       $('content').textContent='Abriendo el diario…';
-      import('./google-diary.js').then(({openDiary})=>{
+      localModule('./google-diary.js').then(({openDiary})=>{
         if(version===diaryViewVersion)stopDiary=openDiary($('content'),state.name);
       }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir el diario. Recarga la página.';});
       return;
     }
     if(view==='citas'){
       $('content').textContent='Buscando sus boletitos…';
-      import('./google-plans.js').then(({connectPlans})=>{
+      localModule('./google-plans.js').then(({connectPlans})=>{
         if(version!==diaryViewVersion)return;
         cloudPlans=connectPlans(state.name,(items,selection)=>{
           if(version===diaryViewVersion)showCloudPlans(items,selection);
@@ -252,7 +254,7 @@ function render(){
       return;
     }
     $('content').textContent='Abriendo su álbum…';
-    import('./google-album.js').then(({openAlbum})=>{
+    localModule('./google-album.js').then(({openAlbum})=>{
       if(version===diaryViewVersion)stopAlbum=openAlbum($('content'),{name:state.name,plan:linkedPlan,url:window.FANY_ALBUM_URL});
     }).catch(error=>{if(version===diaryViewVersion)$('content').textContent=error.message || 'No se pudo abrir el álbum.';});
     return;
