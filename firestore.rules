@@ -130,6 +130,8 @@ service cloud.firestore {
           && request.resource.data.image == old.image && request.resource.data.updated == old.updated;
       }
       allow get, list: if esMiembro();
+      // Solo el autor puede eliminar su dibujo publicado.
+      allow delete: if esMiembro() && resource.data.author == perfil();
       allow create: if esMiembro() && dibujoValido()
         && ((id.matches('[A-Za-z0-9]{20}') && request.resource.data.author == perfil() && request.resource.data.updated == request.time) || copiaAnterior());
       allow update: if esMiembro()
