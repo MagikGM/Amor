@@ -254,7 +254,11 @@ service cloud.firestore {
         let d = request.resource.data;
         let o = resource.data;
         let last = o.get('eventAt',null);
-        return changed(['balance','eventAt','eventGames','eventCare'])
+        let months = o.get('eventMonths',[]);
+        let month = request.time.month();
+        return changed(['balance','eventAt','eventGames','eventCare','eventMonths'])
+          && d.eventMonths is list && d.eventMonths.toSet() == months.toSet().union([month].toSet())
+          && d.eventMonths.size() == d.eventMonths.toSet().size()
           && d.eventAt == request.time && (last == null || request.time >= last + duration.value(7,'d'))
           && o.games >= o.get('eventGames',0) + 8 && o.careCount >= o.get('eventCare',0) + 8
           && d.eventGames == o.games && d.eventCare == o.careCount && d.balance == o.balance + 2200;
