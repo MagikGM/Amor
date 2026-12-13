@@ -127,3 +127,6 @@ Escena a tamaño de pantalla con HUD de moneda SVG (tres colores por dispositivo
 
 ## Mundo 2.7.0
 Siete comidas (5–250 monedas; 12–36 horas de saciedad), experiencia calculada de partidas, cuidados y compras; crecimiento en tres tamaños, 20 unidades por modelo normal de mueble con IDs independientes y posición/color separados; uso de cama, baño, juguetes y cocina desde el objeto (respeta los tiempos de cuidado). Tres minijuegos: secuencia, puzzle y fruticuentas, comparten recompensa de $260 cada 30 minutos. Reto recurrente de 8 partidas y 8 cuidados, $2200, mínimo 7 días entre cobros; tema visual según mes; 5 logros adicionales. No se reinician datos. Publicar reglas completas antes de probar; el resultado de los juegos individuales sigue siendo validado por el cliente y el importe/frecuencia por reglas.
+
+### 2.7.1
+Medallas coleccionables: una por cada mes en el que se cobra el reto (mes UTC validado por reglas), sin duplicar. La mascota se acerca visualmente al mueble durante el uso. Avisos W1 consideran la duración del alimento; W4 incluye el reto cobrado. Actualizar Código.gs del proyecto privado de avisos si se usan notificaciones. Los eventos son retos recurrentes con tema y medalla mensual, no campañas con contenido exclusivo por fecha. Si el cliente cruza el cambio de mes durante el guardado, reintentar el cobro.
