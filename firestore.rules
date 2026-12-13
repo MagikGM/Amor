@@ -162,7 +162,7 @@ service cloud.firestore {
     function cap(k) { return {'food':28800000,'water':28800000,'fun':43200000,'clean':43200000,'sleep':64800000}[k]; }
     function max2(a,b) { return a > b ? a : b; }
     function min2(a,b) { return a < b ? a : b; }
-    function boost(o,k,p,n) { return min2(n+cap(k),max2(n,o[k])+cap(k)*p/100); }
+    function boost(o,k,p,n) { return min2(n + cap(k), max2(n,o[k]) + {'food':288000,'water':288000,'fun':432000,'clean':432000,'sleep':648000}[k] * p); }
     function careDelta(p,o) { return p.action == 'buy' ? -supply(p.item)[0] : p.action == 'bath' && o.balance >= 3 ? -3 : 0; }
     function careCounts(p,o) { return p.action in ['eat','bath'] || (p.action == 'wake' && p.clock-o.sleepAt >= 900000); }
     function careWallet(o,d,p,old) {
