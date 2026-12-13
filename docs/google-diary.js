@@ -127,7 +127,7 @@ export function openDiary(root, name) {
           if(partner&&day.id===current?.turno){
             const reward=button('Cobrar $350 para nuestro mundo',async()=>{
               reward.disabled=true;
-              try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario');if(valid())reward.textContent='¡$350 compartidos!';}
+              try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',day.id);if(valid())reward.textContent='¡$350 compartidos!';}
               catch(e){if(valid()){reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message;reward.disabled=false;}}
             });answers.append(reward);
           }
@@ -187,6 +187,7 @@ export function openDiary(root, name) {
         if(!previous || !previous.abierta || mexicoDate.format(previous.abierta.toDate())>=currentDay)return;
         const checks=await Promise.all(['Marcos','Fany'].map(w=>getDocFromServer(doc(bank,previous.turno,'entregas',w))));
         if(checks.some(s=>!s.exists() || !s.data().cuando || mexicoDate.format(s.data().cuando.toDate())>=currentDay))return;
+        try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',previous.turno);}catch{}
       }
       if(!active || current!==previous)return;
       const history=previous?.usadas??[];
