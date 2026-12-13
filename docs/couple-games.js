@@ -144,17 +144,40 @@ const REACTIONS={love:['💗','Me encanta'],cute:['😻','Qué bonito'],hug:['�
 function gallery(host,db,name,parentValid){
  let active=true,stop=()=>{},max=12,legacy={},items=[],loading=true;const stops=[],busy=new Set();
  const migrating=new Set();
+  let notice='';
  const valid=()=>active&&parentValid(),status=$el('p','Buscando sus dibujos…','quiet'),grid=$el('div',null,'noteArchiveGrid'),more=btn('Ver más dibujos','secondary',()=>{max+=12;subscribe();});more.hidden=true;
- host.append($el('p','Sus dibujos, del más reciente al más antiguo.','quiet'),status,grid,more);
+ status.setAttribute('role','status');host.append($el('p','Sus dibujos, del más reciente al más antiguo.','quiet'),status,grid,more);
  async function react(id,value,old){if(!valid()||busy.has(id))return;busy.add(id);try{await updateDoc(doc(db,'galeriaDibujos',id),{['reactions.'+name]:old===value?deleteField():value});}catch(e){if(valid())status.textContent=errorText(e);}finally{busy.delete(id);}}
- function draw(){if(!valid())return;
+ async function removeDrawing(data){
+    if(!valid()||data.author!==name||busy.has(data.id))return;
+    if(!confirm('¿Eliminar este dibujito para los dos? No se podrá recuperar desde la galería.'))return;
+    busy.add(data.id);notice='';draw();
+    try{
+      const target=doc(db,'galeriaDibujos',data.id),latest=doc(db,'dibujitos',name);
+      await runTransaction(db,async tx=>{
+        const saved=(await tx.get(target)).data(),current=(await tx.get(latest)).data();
+        if(saved&&saved.author!==name)throw Error('No puedes eliminar dibujos de otra persona.');
+        // No borrar un dibujo más nuevo ni dejar que la migración vuelva a crear uno antiguo.
+        const legacyMatch=data.id==='legacy-'+name&&current&&!current.galleryId
+          &&current.image===data.image&&current.updated?.isEqual(data.updated);
+        if(current&&(current.galleryId===data.id||legacyMatch))tx.delete(latest);
+        if(saved)tx.delete(target);
+      });
+      notice='Dibujito eliminado de la galería.';
+    }catch(e){
+      notice=e.code==='permission-denied'?'No se pudo eliminar. Publica las reglas actualizadas de Firebase.':'No se pudo eliminar el dibujo. Revisa tu conexión e inténtalo otra vez.';
+    }finally{busy.delete(data.id);draw();}
+  }
+  function draw(){if(!valid())return;
  const rows=[...items,...Object.entries(legacy).filter(([who,d])=>d&&!d.galleryId&&!items.some(i=>i.id==='legacy-'+who)).map(([author,d])=>({...d,author,id:'legacy-'+author,legacy:true}))].sort((a,b)=>(b.updated?.toMillis?.()||0)-(a.updated?.toMillis?.()||0));
- status.textContent=loading?'Buscando sus dibujos…':rows.length?'Sus recuerdos dibujados ♡':'Todavía no hay dibujos.';grid.replaceChildren();
+ status.textContent=notice||(loading?'Buscando sus dibujos…':rows.length?'Sus recuerdos dibujados ♡':'Todavía no hay dibujos.');grid.replaceChildren();
  for(const data of rows){const pic=photo(data);if(!pic)continue;pic.loading='lazy';const card=$el('article',null,'noteArchiveCard');
  const show=btn(null,'noteImageButton',()=>{const d=$el('dialog',null,'noteViewer');d.append(btn('Cerrar ×','secondary',()=>d.close()),photo(data),$el('p',data.author+' · '+when(data),'quiet'));d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();});show.append(pic);
  card.append(show,$el('strong',data.author),$el('p',when(data),'quiet'));
  if(!data.legacy){const row=$el('div',null,'noteReactions'),current=data.reactions?.[name];for(const [id,[emoji,label]] of Object.entries(REACTIONS)){const count=Object.values(data.reactions||{}).filter(v=>v===id).length;const b=btn(emoji+(count?' '+count:''),'noteReaction',()=>react(data.id,id,current));b.setAttribute('aria-label',label+(count?' · '+count:''));b.title=label;b.setAttribute('aria-pressed',String(current===id));row.append(b);}card.append(row);}
- else card.append($el('small','Dibujo anterior · incorporándose a la galería.'));grid.append(card);}
+ else card.append($el('small','Dibujo anterior · incorporándose a la galería.'));
+  if(data.author===name){const remove=btn('Eliminar dibujo','secondary noteDelete',()=>removeDrawing(data));remove.disabled=busy.has(data.id);remove.setAttribute('aria-label','Eliminar mi dibujo del '+when(data));card.append(remove);}
+  grid.append(card);}
  more.hidden=items.length<max;}
  function subscribe(){stop();loading=true;stop=onSnapshot(query(collection(db,'galeriaDibujos'),orderBy('updated','desc'),limit(max)),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;items=snap.docs.map(d=>({...d.data(),id:d.id}));loading=false;draw();},e=>{if(valid())status.textContent=errorText(e);});}
  for(const who of [name,partner(name)])stops.push(onSnapshot(doc(db,'dibujitos',who),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;legacy[who]=snap.data()||null;if(who!==name)markSeen(name,snap.data());draw();
