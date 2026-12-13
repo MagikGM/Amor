@@ -109,7 +109,9 @@ button.onclick=async()=>{
           const {messaging,registration}=await registeredMessaging();
           const token=await getToken(messaging,{vapidKey:window.FANY_VAPID_KEY,serviceWorkerRegistration:registration});
           if(!valid(s))return;if(!token)throw Error('No se pudo registrar el teléfono.');
-          await setDoc(s.ref,{email:s.email,token,types:ALL.filter(id=>inputs[id].checked),quiet:quiet.checked,from:from.value||'23:00',to:to.value||'07:00',lastSeen:serverTimestamp(),testAt:saved?.testAt||null});
+          const current=await load(s);
+          if(!valid(s))return;
+          await setDoc(s.ref,{email:s.email,token,types:ALL.filter(id=>inputs[id].checked),quiet:quiet.checked,from:from.value||'23:00',to:to.value||'07:00',lastSeen:serverTimestamp(),testAt:current?.testAt||null});
         });
         if(valid(s)){status.textContent='Notificaciones activadas en este teléfono.';save.textContent='Guardar preferencias';off.hidden=test.hidden=false;}
       }catch(error){status.textContent=error.message||'No se pudieron activar las notificaciones.';}finally{busy(false);}

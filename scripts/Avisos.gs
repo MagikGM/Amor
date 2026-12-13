@@ -31,9 +31,10 @@ function pValue_(v){
 }
 function pFields_(d){if(!d)return null;const out={id:d.name.split('/').pop()};for(const [k,v] of Object.entries(d.fields||{}))out[k]=pValue_(v);return out;}
 function pGet_(path){return pFields_(pApi_(P_BASE+path));}
-function pList_(path){
+function pList_(path,mask=[]){
   let next='',out=[];
-  do{const r=pApi_(P_BASE+path+'?pageSize=100'+(next?'&pageToken='+encodeURIComponent(next):''));
+  const fields=mask.map(field=>'&mask.fieldPaths='+encodeURIComponent(field)).join('');
+  do{const r=pApi_(P_BASE+path+'?pageSize=100'+fields+(next?'&pageToken='+encodeURIComponent(next):''));
     if(!r)break;out.push(...(r.documents||[]).map(pFields_));next=r.nextPageToken||'';
   }while(next);
   return out;
@@ -86,7 +87,7 @@ function revisarAvisos(){
     const before=pLoad_(),control=pGet_('estado/diario');
     const turn=control?.turno||null,answered={};
     if(turn)for(const n of P_NOMBRES)answered[n]=!!pGet_('turnos/'+turn+'/entregas/'+n);
-    const plans=pList_('citas'),photos=pAlbum_(),devices={};
+    const plans=pList_('citas',['autor']),photos=pAlbum_(),devices={};
     for(const n of P_NOMBRES){
       devices[n]=pList_('notificaciones/'+n+'/dispositivos').filter(d=>d.email&&d.token&&pGet_('miembros/'+encodeURIComponent(d.email))?.nombre===n);
     }
@@ -136,9 +137,13 @@ function revisarAvisos(){
         if(month===6)daily(n,'E2','❤️ Feliz aniversario','Otro año escribiendo su historia juntos.');
         else daily(n,'E1','❤️ Un mesito más','¡Ya llevan '+months+' meses siendo pollitos!');
       }
-      // Dos tardes variables por semana (deterministas por fecha, sin repetir por día).
-      const weekday=new Date(day+'T12:00:00Z').getUTCDay();
-      if([2,6].includes(weekday)&&clock>='15:00'&&clock<'16:00')daily(n,'E5','♡ Un poquito de amor','No olvides lo mucho que te quiere tu '+partner(n)+'.');
+      // Dos tardes por semana, variables según la semana y sin repetir por día.
+      const dateUtc=new Date(day+'T12:00:00Z'),weekday=dateUtc.getUTCDay();
+      const week=Math.floor((dateUtc.getTime()-weekday*86400000)/604800000);
+      const random=((Math.imul(week,1103515245)+12345)>>>0);
+      const days=[1+(random%3),4+((random>>>8)%3)];
+      const messages=['No olvides lo mucho que te quiere tu '+partner(n)+'.','Un abracito para ti, '+you(n)+'. ♡','Que nunca les falten motivos para sonreír juntos.'];
+      if(days.includes(weekday)&&clock>='15:00'&&clock<'16:00')daily(n,'E5','♡ Un poquito de amor',messages[(random+weekday)%messages.length]);
       const last=Math.max(0,...devices[n].map(d=>Date.parse(d.lastSeen)||0));
       if(last&&now.getTime()-last>=3*86400000){
         const key=new Date(last).toISOString();
