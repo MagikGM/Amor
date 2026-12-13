@@ -1,7 +1,7 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,getDocFromServer,setDoc,deleteDoc,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 import {getMessaging,getToken,deleteToken,isSupported,onMessage} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-messaging.js';
-const TYPES={"D1":"Nueva pregunta","D2":"Tu pareja respondió","D3":"Ambos respondieron","D4":"Recordatorio de pregunta","A1":"Nueva fotografía","A2":"Nueva huellita","A3":"Favorito en común","C1":"Nuevo boletito","E1":"Mes de relación","E2":"Aniversario","E3":"Buenos días","E4":"Buenas noches","E5":"Mensajes románticos","E6":"Inactividad","H1":"Muestras de cariño de tu pareja","W1":"Recordatorio de la mascota","W2":"Regalo de dinero disponible","W3":"Novedades del hogar","W4":"Logros del mundo"};
+const TYPES={"D1":"Nueva pregunta","D2":"Tu pareja respondió","D3":"Los dos respondimos","D4":"Recordatorio de pregunta","A1":"Nueva fotografía","A2":"Nueva huellita","A3":"Favorito en común","C1":"Nuevo boletito","E1":"Mes de relación","E2":"Aniversario","E3":"Buenos días","E4":"Buenas noches","E5":"Mensajes románticos","E6":"Inactividad","H1":"Muestras de cariño de tu pareja","W1":"Recordatorio de la mascota","W2":"Regalo de dinero disponible","W3":"Novedades del hogar","W4":"Logros del mundo"};
 const ALL=Object.keys(TYPES);
 let session=null, stopMessage=null, lastTouch=0, working=Promise.resolve();
 const button=document.getElementById('pushSettings');
