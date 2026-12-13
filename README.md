@@ -79,3 +79,9 @@ La portada y el banco de preguntas del código son visibles en un repositorio p�
 - Comprobar que un boleto agregado en una cuenta aparezca en la otra, elegirlo y verificar la sincronización de una cita completada.
 - Subir una foto de prueba, abrirla desde ambas cuentas y comprobar que las dos huellitas la incluyan en la selección común.
 - Verificar que una cuenta no autorizada no pueda acceder y que la carpeta de Drive siga restringida. No publicar fotos, respuestas ni credenciales en GitHub.
+
+## Instalar Pollitos como aplicación (PWA)
+
+En Android, abre `https://magikgm.github.io/Amor/` con Chrome y utiliza **Instalar Pollitos** al pie de la página si aparece, o el menú ⋮ → **Instalar aplicación** / **Añadir a pantalla de inicio**. Abre el icono de Pollitos. En iPhone, abre la misma URL en Safari y usa Compartir → Añadir a pantalla de inicio. La app conserva los servicios y las cuentas de la web; puede solicitar que vuelvas a iniciar sesión. No requiere APK ni tienda. La pantalla sin conexión no guarda fotos, sobres, tokens ni otros datos privados en Cache Storage. Para usar los apartados se requiere internet. Las notificaciones push aún no están implementadas; no se solicitan permisos en esta fase.
+
+Archivos de la PWA: `docs/manifest.webmanifest`, `docs/pwa.js`, `docs/sw.js`, `docs/offline.html` y `docs/icons/`. La ruta relativa del manifiesto conserva el alcance `/Amor/` de GitHub Pages. Para comprobar la instalación en Chrome, revisa DevTools → Application → Manifest y Service Workers, y realiza una prueba real en Android.

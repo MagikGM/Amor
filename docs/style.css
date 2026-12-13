@@ -116,3 +116,7 @@ body[data-section]:not([data-section="inicio"]) #notice:not(:empty){background:v
 @media(prefers-reduced-motion:no-preference){
   body,header,footer{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
 }
+
+/* Instalación opcional: desaparece cuando ya se abre como aplicación. */
+.installApp{display:block;margin:10px auto 0;padding:7px 15px;border:1px solid var(--line);border-radius:22px;font:700 13px/1.4 "Trebuchet MS",Arial,sans-serif;color:var(--berry);background:var(--section-surface,#fffaf2)}
+@media(display-mode:standalone){.installApp{display:none!important}}

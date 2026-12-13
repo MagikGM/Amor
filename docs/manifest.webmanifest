@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Pollitos · Nuestro rinconcito",
+  "short_name": "Pollitos",
+  "description": "Un rinconcito de amor para los dos.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff4e8",
+  "theme_color": "#fff9ef",
+  "icons": [
+    {
+      "src": "icons/pollitos-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/pollitos-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
