@@ -163,7 +163,7 @@ export function openWorld(root,name){
  }
  function showMoney(body){const row=el('div',null,'worldCoinPicker');for(const key of ['gold','pink','green']){const b=button(null,()=>{coin=key;try{localStorage.setItem('pollitos.world.coin.'+name,key);}catch{}draw();});b.innerHTML=coinArt(key);b.title=key==='gold'?'Dorada':key==='pink'?'Rosa':'Verde';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(coin===key));row.append(b);}body.append(row,button('Ganar dinero',()=>chooseTab('earn'),'primary'));showEarn(body);}
  function showEarn(body){
-  const tasks=el('article',null,'panel');tasks.append(el('h3','Maneras de ganar dinero'),el('p','Dinero virtual de los dos. No se pierde por ausentarse.','quiet'));
+  const tasks=el('article',null,'panel');tasks.append(el('h3','Maneras de ganar dinero'),el('p','Nuestro dinero virtual. No lo perdemos si no entramos.','quiet'));
   const d=button('Cobrar regalo · '+money(daily(w)),collectDaily,'primary');d.disabled=busy||!cooldown(w.lastDaily,20);tasks.append(d,el('p','Regalo disponible cada 20 horas. Los objetos exclusivos aumentan su importe.','quiet'));
   for(const [key,label,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','juegos'],['prefieres','¿Qué prefieres?','juegos']]){const row=el('div',null,'worldTask');row.append(el('span',label+' · '+money(activities[key][3])));const b=button('Cobrar',()=>action(()=>claimWorldActivity(key),'¡Recompensa compartida!'));b.disabled=busy;const go=el('button','Ir ↗','secondary');go.type='button';go.dataset.go=section;row.append(b,go);tasks.append(row);}
   tasks.append(el('p','Cobramos al avanzar a la siguiente ronda o pregunta, o desde aquí. Solo una vez entre los dos.','quiet'));body.append(tasks);
