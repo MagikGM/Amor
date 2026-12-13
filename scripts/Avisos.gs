@@ -109,7 +109,7 @@ function revisarAvisos(){
       devices[n]=pList_('notificaciones/'+n+'/dispositivos').filter(d=>d.email&&d.token&&pGet_('miembros/'+encodeURIComponent(d.email))?.nombre===n);
     }
     const affection=Object.fromEntries(P_NOMBRES.map(n=>[n,pGet_('carinos/'+n)]));
-    const world=pGet_('mundo/cartera');
+    const world=pGet_('mundo/cartera'),pet=world?pGet_('mundo/mascota'):null;
     const snapshot={world:world?{care:world.lastCare||null,daily:world.lastDaily||null,owned:world.owned||[],claimed:world.claimed||[]}:null,worldReminders:before?.worldReminders||{},affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
     for(const n of P_NOMBRES)for(const d of devices[n])snapshot.tests[n+':'+d.id]=d.testAt||null;
     // Primera ejecución: solo registrar estado, sin inundar con el historial.
@@ -151,9 +151,9 @@ function revisarAvisos(){
         if(newItems.length)add(n,'W3','Su mundito crece','Tienen nuevos objetos o zonas para explorar.','mundo','W3-'+(world.owned||[]).length);
         if(newAwards.length)add(n,'W4','¡Un logro en equipo!','Consiguieron una nueva recompensa en su mundo.','mundo','W4-'+(world.claimed||[]).length);
         if(clock>='10:00'&&clock<'20:00'){
-          const last=Date.parse(world.lastCare)||0,careKey=(world.lastCare||'first')+':'+n;
-          if((!last||now.getTime()-last>=86400000)&&snapshot.worldReminders[n]!==careKey){
-            snapshot.worldReminders[n]=careKey;add(n,'W1','Su pollito los espera','Cuando tengan tiempo, pásenle a dar unos mimitos.','mundo','W1-'+day);
+          const low=pet&&[['food',9],['sleep',12],['fun',8],['clean',15]].some(([k,h])=>pet[k]&&now.getTime()-Date.parse(pet[k])>=h*3600000);
+          if(low&&snapshot.worldReminders[n]!==day){
+            snapshot.worldReminders[n]=day;add(n,'W1','Su gatito los espera','Alguna de sus barras está bajita. Pueden visitarlo cuando quieran.','mundo','W1-'+day);
           }
           const gift=Date.parse(world.lastDaily)||0;
           if(clock>='17:00'&&clock<'18:00'&&(!gift||now.getTime()-gift>=72000000))
