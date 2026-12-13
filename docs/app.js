@@ -3,11 +3,12 @@ const $=id=>document.getElementById(id);
 const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
-let googleAccess=null;
+let googleAccess=null, pushModule=null;
 let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
-let state=null, view='inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
+const linkedView=new URLSearchParams(location.search).get('open');
+let state=null, view=Object.hasOwn(sectionNames,linkedView)?linkedView:'inicio', revealed=new Set(), fav=false, selectedPlan=null, noticeTimer;
 const urls=new Set();
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notice(msg){$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{$('notice').textContent='';},4500);}
@@ -104,6 +105,9 @@ async function prepareGoogleLogin() {
       revealed.clear();
       if(name && $('login').open) $('login').close();
       render();
+      if(name && window.FANY_VAPID_KEY){
+        import('./push-settings.js').then(mod=>{if(state?.name===name){pushModule=mod;mod.connectPush(name,notice);}}).catch(()=>{});
+      }else{pushModule?.disconnectPush();$('pushSettings').hidden=true;}
     },error=>{
       const message=googleMessage(error);
       $('loginError').textContent=message;
@@ -249,6 +253,7 @@ document.addEventListener('click',async e=>{
     if(b.id==='session'){
       if(googleMode){
         if(!state)return login();
+        if(pushModule)await pushModule.beforePushLogout();
         await googleAccess.leave();
         state=null;go('inicio');return;
       }

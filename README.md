@@ -82,6 +82,10 @@ La portada y el banco de preguntas del código son visibles en un repositorio p�
 
 ## Instalar Pollitos como aplicación (PWA)
 
-En Android, abre `https://magikgm.github.io/Amor/` con Chrome y utiliza **Instalar Pollitos** al pie de la página si aparece, o el menú ⋮ → **Instalar aplicación** / **Añadir a pantalla de inicio**. Abre el icono de Pollitos. En iPhone, abre la misma URL en Safari y usa Compartir → Añadir a pantalla de inicio. La app conserva los servicios y las cuentas de la web; puede solicitar que vuelvas a iniciar sesión. No requiere APK ni tienda. La pantalla sin conexión no guarda fotos, sobres, tokens ni otros datos privados en Cache Storage. Para usar los apartados se requiere internet. Las notificaciones push aún no están implementadas; no se solicitan permisos en esta fase.
+En Android, abre `https://magikgm.github.io/Amor/` con Chrome y utiliza **Instalar Pollitos** al pie de la página si aparece, o el menú ⋮ → **Instalar aplicación** / **Añadir a pantalla de inicio**. Abre el icono de Pollitos. En iPhone, abre la misma URL en Safari y usa Compartir → Añadir a pantalla de inicio. La app conserva los servicios y las cuentas de la web; puede solicitar que vuelvas a iniciar sesión. No requiere APK ni tienda. La pantalla sin conexión no guarda fotos, sobres, tokens ni otros datos privados en Cache Storage. Para usar los apartados se requiere internet. Las notificaciones push requieren terminar la configuración descrita en `scripts/NOTIFICACIONES.md`; no se solicitan permisos mientras no exista la clave pública VAPID.
 
 Archivos de la PWA: `docs/manifest.webmanifest`, `docs/pwa.js`, `docs/sw.js`, `docs/offline.html` y `docs/icons/`. La ruta relativa del manifiesto conserva el alcance `/Amor/` de GitHub Pages. Para comprobar la instalación en Chrome, revisa DevTools → Application → Manifest y Service Workers, y realiza una prueba real en Android.
+
+## Notificaciones de Pollitos
+
+Se preparó el cliente FCM y un servicio privado de Apps Script. Ver [configuración y pruebas](scripts/NOTIFICACIONES.md). No publicar ni copiar credenciales privadas al repositorio. Los avisos no contienen respuestas, títulos de fotos ni otros textos privados.

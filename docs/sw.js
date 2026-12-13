@@ -22,3 +22,10 @@ self.addEventListener('fetch',event=>{
     return page || new Response('Sin conexión. Vuelve a intentarlo.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
   }));
 });
+
+// FCM utiliza este mismo service worker. Sin acceso al SDK la PWA aún abre.
+try {
+  importScripts('https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/12.11.0/firebase-messaging-compat.js');
+  firebase.initializeApp({apiKey:'AIzaSyCHgS6RjgRe55bHnQRZoAYrb9oSUEj-Q40',authDomain:'para-fany.firebaseapp.com',projectId:'para-fany',messagingSenderId:'713506375223',appId:'1:713506375223:web:420dabaf199ddbce25a1b2'});
+  firebase.messaging();
+} catch(error) { console.warn('Pollitos: mensajería no disponible.'); }

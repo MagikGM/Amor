@@ -120,3 +120,11 @@ body[data-section]:not([data-section="inicio"]) #notice:not(:empty){background:v
 /* Instalación opcional: desaparece cuando ya se abre como aplicación. */
 .installApp{display:block;margin:10px auto 0;padding:7px 15px;border:1px solid var(--line);border-radius:22px;font:700 13px/1.4 "Trebuchet MS",Arial,sans-serif;color:var(--berry);background:var(--section-surface,#fffaf2)}
 @media(display-mode:standalone){.installApp{display:none!important}}
+
+/* Preferencias de avisos: botón accesible también en modo instalado. */
+@media(display-mode:standalone){.installApp.settingsLink:not([hidden]){display:block!important}}
+.pushSettingsDialog{width:min(430px,94vw);max-height:90dvh;overflow:auto}
+.pushSettingsDialog fieldset{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:10px 14px}
+.pushSettingsDialog label{display:flex;align-items:center;gap:8px;font-weight:normal}
+.pushSettingsDialog input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--berry)}
+.pushSettingsDialog input[type=time]{width:auto;margin-left:auto}
