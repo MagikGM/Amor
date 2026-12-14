@@ -170,7 +170,7 @@ service cloud.firestore {
       allow create: if esMiembro() && perfil() == 'Marcos'
         && request.resource.data == {'at':request.time}
         && exists(worldWallet()) && !existsAfter(worldWallet())
-        && !existsAfter(worldPet()) && !existsAfter(carePath())
+        && !existsAfter(worldPet()) && !existsAfter(carePath()) && !existsAfter(lifePath())
         && !existsAfter(/databases/$(database)/documents/juegos/probable)
         && !existsAfter(/databases/$(database)/documents/juegos/prefieres);
     }
@@ -218,6 +218,73 @@ service cloud.firestore {
         && d.arcadeAt == request.time && d.games == o.games+1
         && d.balance == o.balance + run.score*(run.game == 'drive' ? 1 : 2);
     }
+
+    function lifePath() { return /databases/$(database)/documents/mundo/vida; }
+    function cropInfo(k) { return {'strawberry':[5,20,4,'rice'],'apple':[12,60,8,'bento'],'starfruit':[25,180,16,'feast']}.get(k,[0,0,0,'']); }
+    function missionInfo(k) { return {'day':[24,2,2,0,35],'week':[168,12,12,3,180],'month':[720,40,40,10,650]}.get(k,[0,0,0,0,0]); }
+    function lifeDelta(d) { return d.action == 'plant' ? -cropInfo(d.item)[0] : d.action == 'sell' ? cropInfo(d.item)[2] : d.action == 'mission' ? missionInfo(d.item)[4] : d.action == 'duo' ? 50 : 0; }
+    function lifeWallet(o,d) {
+      let p = getAfter(lifePath()).data;
+      return existsAfter(lifePath()) && p.at == request.time && lifeDelta(p) != 0
+        && d.diff(o).affectedKeys().hasOnly(['balance','lifeAt']) && d.lifeAt == request.time
+        && d.balance == o.balance+lifeDelta(p) && d.balance >= 0;
+    }
+    match /mundo/vida {
+      function baseline(w) { return {'at':null,'games':w.games,'care':w.careCount,'harvests':0}; }
+      function changedLife(d,o,k) { return d.diff(o).affectedKeys().hasOnly(k.concat(['action','item','at'])); }
+      function fruitChange(d,o,k,n) { return cropInfo(k)[0] > 0 && d.fruit.diff(o.fruit).affectedKeys().hasOnly([k]) && d.fruit[k] == o.fruit[k]+n && d.fruit[k] >= 0; }
+      function emptyPlot(d) { return d.crop == '' && d.planted == null && d.watered == false; }
+      function mature(o) { return o.crop != '' && o.watered && request.time >= o.planted+duration.value(cropInfo(o.crop)[1],'m') && request.time < o.planted+duration.value(48,'h'); }
+      function mission(d,o,w) {
+        let k = d.item;
+        let m = missionInfo(k);
+        let b = o.missions[k];
+        return m[0] > 0 && changedLife(d,o,['missions']) && (b.at == null || request.time >= b.at+duration.value(m[0],'h'))
+          && w.games-b.games >= m[1] && w.careCount-b.care >= m[2] && o.harvests-b.harvests >= m[3]
+          && d.missions.diff(o.missions).affectedKeys().hasOnly([k])
+          && d.missions[k] == {'at':request.time,'games':w.games,'care':w.careCount,'harvests':o.harvests};
+      }
+      function helped(o,k) { return o.duo[k] != null && (o.duoPaid == null || o.duo[k] > o.duoPaid) && request.time < o.duo[k]+duration.value(24,'h'); }
+      function cooked(d) {
+        let p = getAfter(carePath()).data;
+        return exists(carePath()) && p.at == request.time && p.action == 'cook' && p.item == cropInfo(d.item)[3];
+      }
+      function activity(d,o,w) {
+        let k = d.item;
+        return (d.action == 'plant' && cropInfo(k)[0] > 0 && o.crop == '' && changedLife(d,o,['crop','planted','watered']) && d.crop == k && d.planted == request.time && d.watered == false)
+          || (d.action == 'water' && o.crop != '' && k == o.crop && !o.watered && request.time < o.planted+duration.value(48,'h') && changedLife(d,o,['watered']) && d.watered == true)
+          || (d.action == 'clear' && o.crop != '' && k == o.crop && request.time >= o.planted+duration.value(48,'h') && changedLife(d,o,['crop','planted','watered']) && emptyPlot(d))
+          || (d.action == 'harvest' && k == o.crop && mature(o) && changedLife(d,o,['fruit','harvests','crop','planted','watered']) && emptyPlot(d) && fruitChange(d,o,k,3) && d.harvests == o.harvests+1)
+          || (d.action == 'sell' && changedLife(d,o,['fruit']) && fruitChange(d,o,k,-1))
+          || (d.action == 'cook' && changedLife(d,o,['fruit']) && fruitChange(d,o,k,-2) && cooked(d))
+          || (d.action == 'explore' && k in ['fish','butterfly','gem','star'] && changedLife(d,o,['finds','explored']) && (o.explored == null || request.time >= o.explored+duration.value(2,'h')) && d.explored == request.time && d.finds.diff(o.finds).affectedKeys().hasOnly([k]) && d.finds[k] == o.finds[k]+1)
+          || (d.action == 'mission' && mission(d,o,w))
+          || (d.action == 'help' && k == perfil() && !helped(o,k) && changedLife(d,o,['duo']) && d.duo.diff(o.duo).affectedKeys().hasOnly([k]) && d.duo[k] == request.time)
+          || (d.action == 'duo' && helped(o,'Marcos') && helped(o,'Fany') && changedLife(d,o,['duoPaid']) && d.duoPaid == request.time);
+      }
+      function validLife(d,o) {
+        let w = get(worldWallet()).data;
+        let next = getAfter(worldWallet()).data;
+        return d.at == request.time && d.keys().hasAll(o.keys()) && d.keys().hasOnly(o.keys()) && activity(d,o,w)
+          && next.balance == w.balance+lifeDelta(d) && (lifeDelta(d) == 0 || next.lifeAt == request.time);
+      }
+      allow get: if esMiembro();
+      allow create: if esMiembro() && exists(worldWallet()) && request.resource.data == {
+        'crop':'','planted':null,'watered':false,'fruit':{'strawberry':0,'apple':0,'starfruit':0},'harvests':0,
+        'finds':{'fish':0,'butterfly':0,'gem':0,'star':0},'explored':null,
+        'missions':{'day':baseline(get(worldWallet()).data),'week':baseline(get(worldWallet()).data),'month':baseline(get(worldWallet()).data)},
+        'duo':{'Marcos':null,'Fany':null},'duoPaid':null,'action':'start','item':'','at':request.time
+      };
+      allow update: if esMiembro() && validLife(request.resource.data,resource.data);
+      allow delete: if resetWorld();
+    }
+    match /mundoDetalles/{name} {
+      allow get: if esMiembro() && name in ['Marcos','Fany'];
+      allow create, update: if esMiembro() && perfil() == name && request.resource.data.keys().hasOnly(['text','at'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 120 && request.resource.data.at == request.time;
+      allow delete: if resetWorld();
+    }
+
     match /mundo/cuidados {
       allow delete: if resetWorld();
       function baseKeys() { return ['food','water','fun','clean','sleep','sleepAt','bed','stock','clock','action','item','at']; }
@@ -254,6 +321,9 @@ service cloud.firestore {
       function doCare(d,o) {
         return (d.action == 'buy' && changedCare(d,o,['stock']) && stockChange(d,o,1))
           || (d.action == 'eat' && consume(d,o))
+          || (d.action == 'cook' && changedCare(d,o,['stock']) && stockChange(d,o,1)
+            && getAfter(lifePath()).data.at == request.time && getAfter(lifePath()).data.action == 'cook'
+            && cropInfo(getAfter(lifePath()).data.item)[3] == d.item)
           || (d.action == 'rename' && changedCare(d,o,['petName']) && d.petName is string && d.petName.size() <= 20 && d.petName == d.item)
           || (d.action == 'scoop' && changedCare(d,o,['poopDue','poopZone','clean']) && o.get('poopDue',0) > 0 && o.poopDue <= d.clock && d.poopDue == 0 && d.poopZone == '' && d.clean == boost(o,'clean',10,d.clock))
           || (d.action == 'bath' && placeBath(d.item) && o.sleepAt == 0 && (o.get('poopDue',0) == 0 || o.poopDue > d.clock) && changedCare(d,o,['clean']) && o.clean < d.clock+cap('clean') && d.clean == boost(o,'clean',40,d.clock))
@@ -498,7 +568,7 @@ service cloud.firestore {
           || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',12))
           || (changed(['balance','lastDiary']) && diaryReward()));
       allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 9007199254740991
-        && (weeklyReward() || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['arcadeAt']) && endlessWallet(resource.data,request.resource.data)) || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['progressAt']) && progressWallet(resource.data,request.resource.data))
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasAny(['lifeAt']) && lifeWallet(resource.data,request.resource.data)) || weeklyReward() || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['arcadeAt']) && endlessWallet(resource.data,request.resource.data)) || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['progressAt']) && progressWallet(resource.data,request.resource.data))
           || (exists(carePath()) && getAfter(carePath()).data.at == request.time
             && getAfter(carePath()).data.action in ['buy','eat','bath','wake','scoop']
             && careWallet(resource.data,request.resource.data,getAfter(carePath()).data,get(carePath()).data)));
