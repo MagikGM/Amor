@@ -1,9 +1,9 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.5';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.5';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.5';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.5';
+import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.6';
+import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.6';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.6';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.6';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -16,16 +16,24 @@ const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
 const progressive=['memory','harvest','sequence','puzzle','math','colors'];
 export const prizeFor=n=>5+Math.min(n,40)*2;
-export async function worldLevel(type){const s=await getDoc(ref(getFirestore()));return (s.data()?.levels?.[type]||0)+1;}
-export async function claimWorldMini(type,level){
+export const MINI_WEEK=7*24*3600000;
+export function miniCycle(w,now=Date.now()){
+ const anchor=w?.levelCycle?.toMillis?.()??w?.progressAt?.toMillis?.()??null;
+ const expired=anchor!==null&&now>=anchor+MINI_WEEK;
+ return {anchor:expired?null:anchor,end:anchor===null||expired?null:anchor+MINI_WEEK,levels:expired?{}:w?.levels||{},expired};
+}
+export const nextMiniLevel=(w,type,now=Date.now())=>(miniCycle(w,now).levels[type]||0)+1;
+export async function worldLevel(type){const s=await getDoc(ref(getFirestore()));return nextMiniLevel(s.data(),type);}
+export async function claimWorldMini(type,level,expectedAnchor){
  if(!progressive.includes(type))throw Error('Juego desconocido.');
  const db=getFirestore(),wallet=ref(db),cr=careRef(db);
  return runTransaction(db,async tx=>{
   const [snap,cs]=await Promise.all([tx.get(wallet),tx.get(cr)]);
   if(!snap.exists())throw Error('Primero abramos nuestro mundito.');
-  const w=snap.data(),next=(w.levels?.[type]||0)+1;
+  const w=snap.data(),cycle=miniCycle(w),next=(cycle.levels[type]||0)+1;
+  if(expectedAnchor!==undefined&&expectedAnchor!==cycle.anchor&&!(expectedAnchor===null&&level===1))throw Error('Nuevo ciclo. Volvamos al nivel 1.');
   if(level!==next)throw Error('Este nivel ya se cobró. Abre el siguiente.');
-  tx.update(wallet,{balance:w.balance+prizeFor(next),games:w.games+1,levels:{...(w.levels||{}),[type]:next},progressGame:type,progressAt:stamp()});
+  tx.update(wallet,{balance:w.balance+prizeFor(next),games:w.games+1,levels:{...cycle.levels,[type]:next},levelCycle:cycle.anchor===null?stamp():(w.levelCycle||w.progressAt),progressGame:type,progressAt:stamp()});
   if(cs.exists())tx.update(cr,funUpdate(cs.data(),8));return prizeFor(next);
  });
 }
@@ -242,9 +250,9 @@ export function openWorld(root,name){
    }
    // Ready cards first, without changing the reward amount or conditions.
    const sorted=Array.from(cards.children).sort((a,b)=>Number(b.dataset.state==='ready')-Number(a.dataset.state==='ready'));cards.replaceChildren(...sorted);body.append(cards);
-   body.append(el('h3','Minijuegos','rewardSectionTitle'));
+   body.append(el('h3','Minijuegos','rewardSectionTitle'));const cycle=miniCycle(w);if(cycle.end){const cycleInfo=el('div',null,'rewardLine'),time=el('b',remaining(Math.max(0,cycle.end-Date.now())));time.dataset.rewardUntil=String(cycle.end);cycleInfo.append(el('span','Nuevo ciclo en'),time);body.append(cycleInfo);}
    const games=el('div',null,'rewardList');for(const [id,title] of [['memory','Memoria de frutas'],['harvest','Cosecha rápida'],['sequence','Secuencia de frutas'],['puzzle','Rompecabezas'],['math','Fruticuentas'],['colors','Ojo de gato']]){
-    const n=(w.levels?.[id]||0)+1,card=rewardCard(title,prizeFor(n),'pending','fun');card.append(el('small','Siguiente nivel: '+n,'rewardMuted'));const go=button('Jugar ↗',()=>{},'secondary');go.dataset.go='juegos';go.dataset.game=id;card.append(go);games.append(card);
+    const n=nextMiniLevel(w,id),card=rewardCard(title,prizeFor(n),'pending','fun');card.append(el('small','Siguiente nivel: '+n,'rewardMuted'));const go=button('Jugar ↗',()=>{},'secondary');go.dataset.go='juegos';go.dataset.game=id;card.append(go);games.append(card);
    }body.append(games);
   }else if(rewardTab==='awards'){
    const list=el('div',null,'rewardList');const entries=awards.map(a=>{const n=a[3]==='owned'?w.owned.length:w[a[3]],done=w.claimed.includes(a[0]);return {a,n,done,state:done?'claimed':n>=a[2]?'ready':'pending'};});
