@@ -109,6 +109,6 @@ export function openCoupleHome(root,name,notice){
       else{loves[who]=snap.data()||null;displayLove();}
     },error));
   }
-  const timer=setInterval(()=>{if(valid()){showMood(name);showMood(other);displayLove();}},1000);
+  const timer=setInterval(()=>{if(valid()&&!document.hidden){showMood(name);showMood(other);displayLove();}},1000);
   return ()=>{active=false;clearInterval(timer);clearTimeout(burstTimer);for(const stop of stops)stop();};
 }

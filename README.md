@@ -175,3 +175,9 @@ Corazones juntos: tablero cooperativo sincronizado para ambos perfiles, 6 aciert
 
 ### 3.3.2 — Diario de una pregunta al día
 Se revisaron 516 preguntas y se sustituyeron 83 de temática demasiado similar sin cambiar sus índices permanentes. El sorteo aleatorio sin reemplazo conserva el historial; al agotarlo comienza otro ciclo sin repetir la última. La primera visita de cualquiera de los dos abre la pregunta actual. Solo puede existir un turno nuevo por día de Ciudad de México. Los sobres se aceptan únicamente el día del turno, y el de la pareja se revela cuando ambos se entregan. Al cambiar de día el turno anterior queda cerrado, aunque esté incompleto; no se crean preguntas atrasadas. Se conservan los recuerdos y los sobres existentes. Las reglas mantienen la privacidad y validan el cambio diario y el historial. Actualizar las reglas y, opcionalmente, Avisos.gs para adaptar los recordatorios. No se requiere reiniciar el progreso.
+
+### 3.3.5 · Revisión de estabilidad
+
+Se retiran los botones redundantes de Inicio del encabezado y de los apartados: el logo vuelve a Inicio. Nuestro mundito conserva su salida porque usa pantalla completa. Los controles de los módulos conservan su propio estado de bloqueo; los temporizadores visuales evitan trabajo en segundo plano. Se unifican las versiones de importaciones locales y se distinguen las etiquetas de variantes del catálogo sin cambiar IDs, precios ni diseños. No requiere publicar reglas nuevas ni Apps Script.
+
+Verificación reproducible: con Node.js 22.13+ ejecutar `node scripts/verificar.mjs` desde la raíz. Comprueba sintaxis, referencias de archivos y versiones, preguntas sin duplicados, precios del catálogo contra las reglas y los iconos. Las pruebas no sustituyen las pruebas con dos cuentas reales y la publicación de Firestore/Drive/FCM.

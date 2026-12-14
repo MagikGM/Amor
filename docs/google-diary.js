@@ -3,8 +3,8 @@ import {
   orderBy, limit, startAfter, serverTimestamp, writeBatch, onSnapshot
 } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 
-import { pickQuestion } from './preguntas.mjs?v=3.3.2';
-import {progressBar} from './reward-ui.js?v=2.9.1';
+import { pickQuestion } from './preguntas.mjs?v=3.3.5';
+import {progressBar} from './reward-ui.js?v=3.3.5';
 const mexicoDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Mexico_City'});
 const labelDate = new Intl.DateTimeFormat('es-MX', {timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 const formatDay = day => labelDate.format(new Date(day+'T12:00:00Z'));

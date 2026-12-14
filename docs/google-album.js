@@ -100,9 +100,10 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       const on=p.paws.includes(name);
       const paw=button(on?'Quitar mi huellita':'Dejar mi huellita 🐾',async()=>{
         paw.disabled=true;
+        const revision=version;
         try{
           const updated=await connection.call('huella',{id:p.id,on:!on});
-          if(!active || !photos.has(p.id))return;
+          if(!active || revision!==version || photos.get(p.id)!==p)return;
           Object.assign(p,updated);
           if(both && p.paws.length!==2){photos.delete(p.id);if(next===p.id){await read(true);return;}}
           draw();say(!photos.size && both?'Aquí aparecerán nuestras fotos favoritas.':'');

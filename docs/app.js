@@ -46,7 +46,8 @@ function clock(){
   $('clock').innerHTML=['meses','días','horas','min','seg'].map((label,i)=>'<span><strong>'+String(values[i]).padStart(2,'0')+'</strong><small>'+label+'</small></span>').join('');
   $('date').textContent=dateFmt.format(now);
 }
-clock();setInterval(clock,1000);
+clock();setInterval(()=>{if(!document.hidden&&document.body.dataset.section==='inicio')clock();},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.dataset.section==='inicio')clock();});
 const nicknames=['solecito','mi vida','bombón','mi amor','amor','chocolatito','bebé','pollita','chikilla','pequeña','corazón','amor mío'];
 let unusedNames=[];
 function changeNickname(){
@@ -206,11 +207,11 @@ function render(){
   $('menuProfile').textContent=state?(state.name==='Marcos'?'🥑 Marcos · Pollito':'🌟 Fany · Pollita'):'Nuestro rinconcito';
   document.body.dataset.section=view;
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
-  for(const btn of document.querySelectorAll('nav button')) {
+  for(const btn of document.querySelectorAll('header [data-go]')) {
     if(btn.dataset.go===view) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
   }
   if(view==='inicio'){
-    $('content').replaceChildren();
+    clock();$('content').replaceChildren();
     if(googleMode){
       const host=$('coupleHome');host.hidden=false;
       if(!state){
@@ -305,8 +306,12 @@ async function jpeg(file){
   finally{URL.revokeObjectURL(url);}
 }
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b || b.disabled)return;
+  const b=e.target.closest('button');if(e.defaultPrevented||!b||b.disabled)return;
+  // Los módulos manejan sus propios controles: no desbloquearlos desde el gestor global.
+  if(!b.matches('[data-go],.close,#session,[data-login],[data-open],[data-start],[data-pick],[data-filter],[data-addphoto],[data-skip],[data-done],[data-paw]'))return;
   const d=b.dataset;
+  let locked=false;
+  const lock=()=>{b.disabled=true;locked=true;};
   try{
     if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria','memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap'].includes(d.game)?d.game:null;return go(d.go);}
     if(b.matches('.close'))return $('login').close();
@@ -328,19 +333,22 @@ document.addEventListener('click',async e=>{
       return;
     }
     if('start' in d){if(confirm('¿Abrir hoy la primera pregunta para los dos?'))await save('start-diary',{});return;}
-    if('pick' in d && googleMode){b.disabled=true;await cloudPlans.pick();return;}
-    if('pick' in d){let pool=state.plans.filter(p=>!p.done);if(pool.length>1)pool=pool.filter(p=>p.id!==selectedPlan);selectedPlan=pool[Math.floor(Math.random()*pool.length)].id;return render();}
+    if('pick' in d && googleMode){lock();await cloudPlans.pick();return;}
+    if('pick' in d){let pool=state.plans.filter(p=>!p.done);if(pool.length>1)pool=pool.filter(p=>p.id!==selectedPlan);if(!pool.length){notice('Agrega un plan para sacar un boleto.');return;}selectedPlan=pool[Math.floor(Math.random()*pool.length)].id;return render();}
     if(d.filter){fav=d.filter==='both';return render();}
     if(d.addphoto && googleMode){albumPlan=state.plans.find(p=>p.id===d.addphoto && p.done) || null;await go('album');return;}
     if(d.addphoto){await go('album');const form=$('photoForm');if([...form.plan.options].some(o=>o.value===d.addphoto)){$('upload').open=true;form.plan.value=d.addphoto;}return;}
-    if(d.skip){if(!window.confirm('¿Guardar que prefieres pasar esta pregunta?'))return;b.disabled=true;await save('answer',{day:d.skip,skip:true});}
-    if(d.done){b.disabled=true;if(googleMode)await cloudPlans.complete(d.done);else await save('done',{id:Number(d.done)});}
-    if(d.paw){b.disabled=true;await save('paw',{id:Number(d.paw),on:b.getAttribute('aria-pressed')!=='true'});}
-  }catch(err){notice(err.message);}finally{b.disabled=false;}
+    if(d.skip){if(!window.confirm('¿Guardar que prefieres pasar esta pregunta?'))return;lock();await save('answer',{day:d.skip,skip:true});}
+    if(d.done){lock();if(googleMode)await cloudPlans.complete(d.done);else await save('done',{id:Number(d.done)});}
+    if(d.paw){lock();await save('paw',{id:Number(d.paw),on:b.getAttribute('aria-pressed')!=='true'});}
+  }catch(err){notice(err.message);}finally{if(locked)b.disabled=false;}
 });
 document.addEventListener('submit',async e=>{
   if(e.defaultPrevented)return;
-  e.preventDefault();const f=e.target, data=new FormData(f),b=e.submitter;if(b)b.disabled=true;
+  const f=e.target;
+  if(!f.matches('#loginForm,#planForm,#photoForm,form[data-answer]'))return;
+  e.preventDefault();const b=e.submitter;if(b?.disabled)return;
+  const data=new FormData(f);if(b)b.disabled=true;
   try{
     if(f.id==='loginForm'){
       $('loginError').textContent='';

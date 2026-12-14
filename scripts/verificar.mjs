@@ -1,0 +1,46 @@
+// Comprobaciones estáticas sin credenciales ni operaciones contra Firebase.
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,existsSync} from 'node:fs';
+import {resolve,dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {questions,pickQuestion} from '../docs/preguntas.mjs';
+import {catalog,byId} from '../docs/world-catalog.js';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const read=p=>readFileSync(join(root,p),'utf8');
+const html=read('docs/index.html'),rules=read('firestore.rules');
+const version=html.match(/name="pollitos-version" content="([^"]+)"/)?.[1];
+assert.match(version,/^\d+\.\d+\.\d+$/);
+function walk(dir){return readdirSync(join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);}
+const all=[...walk('docs'),...walk('scripts'),'server.mjs','questions.mjs'];
+for(const p of all.filter(p=>/\.(m?js|gs)$/.test(p))){
+ const check=spawnSync(process.execPath,['--check','--input-type=module'],{input:read(p),encoding:'utf8'});
+ assert.equal(check.status,0,p+': '+check.stderr);
+ if(p.startsWith('docs/'))for(const m of read(p).matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)){
+   const [path,query]=m[1].split('?');assert(existsSync(resolve(root,dirname(p),path)),p+': '+path);
+   assert.equal(query,'v='+version,p+': versión de '+path);
+ }
+}
+for(const [,path] of html.matchAll(/(?:src|href)="([^"#]+)"/g)){
+ if(/^https?:/.test(path))continue;
+ assert(existsSync(join(root,'docs',path.split('?')[0])),path);
+ if(path.includes('?v='))assert.equal(path.split('?v=')[1],version,path);
+}
+assert.equal((html.match(/data-go="inicio"/g)||[]).length,1,'Solo el logo del encabezado navega a Inicio');
+const manifest=JSON.parse(read('docs/manifest.webmanifest'));
+for(const icon of manifest.icons){
+ const file=join(root,'docs',icon.src.split('?')[0]);assert(existsSync(file),icon.src);
+ if(icon.type==='image/png'){const b=readFileSync(file),[width,height]=icon.sizes.split('x').map(Number);assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal(b.readUInt32BE(16),width);assert.equal(b.readUInt32BE(20),height);}
+}
+JSON.parse(read('scripts/Avisos.appsscript.json'));
+const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+assert.equal(new Set(questions.map(norm)).size,questions.length);
+assert(rules.includes('d.usadas.size() <= '+questions.length));
+let history=[],previous;
+for(let i=0;i<questions.length;i++){const p=pickQuestion(history,()=>.5);assert(!history.includes(p.index));history=p.history;previous=p.index;}
+const next=pickQuestion(history,()=>.5);assert.equal(next.history.length,1);assert.notEqual(next.index,previous);
+const ids=catalog.map(x=>x[0]);assert.equal(new Set(ids).size,ids.length);assert.equal(new Set(catalog.map(x=>norm(x[1]))).size,ids.length);
+const priceSection=rules.slice(rules.indexOf('function catalogPrice0'),rules.indexOf('function bonus(o)'));
+const prices=Object.assign({},...[...priceSection.matchAll(/\{("[^}]+)\}\.get\(id,-1\)/g)].map(m=>JSON.parse('{'+m[1]+'}')));
+for(const [id,,price,type] of catalog){assert.equal(prices[id],price,id);assert.equal(byId[id].price,price,id);if(type==='object')for(let n=2;n<=20;n++){assert.equal(byId[id+'~'+n].baseId,id);assert.equal(byId[id+'~'+n].price,price);}}
+console.log('Pollitos '+version+': '+questions.length+' preguntas, '+ids.length+' productos; comprobaciones correctas.');

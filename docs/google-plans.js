@@ -36,7 +36,7 @@ export function connectPlans(name, onChange, onError) {
     if (!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     if (snapshot.empty && !seeding) {seed().catch(report);return;}
     plans = snapshot.docs.map(d => ({...d.data(),id:d.id})).sort((a,b) =>
-      b.creada.toMillis()-a.creada.toMillis() || a.id.localeCompare(b.id));
+      (b.creada?.toMillis?.()??0)-(a.creada?.toMillis?.()??0) || a.id.localeCompare(b.id));
     emit();
   },report);
   const stopSelection = onSnapshot(selection,{includeMetadataChanges:true},snapshot => {

@@ -1,10 +1,10 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.2';
-import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.2';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.2';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.2';
-import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.2';
+import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.5';
+import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.5';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.5';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.5';
+import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.5';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,7 +15,7 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.2';
+import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.5';
 const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds.filter(id=>!endlessIds.includes(id))];
 export const prizeFor=(n,id)=>id==='volley'?20+8*n:5+2*n;
 export async function claimEndless(id,score,run){
@@ -331,8 +331,8 @@ export function openWorld(root,name){
  stops.push(onSnapshot(lifeRef(db),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){lifeReady=true;life=s.data()||null;if(tab==='life')draw();}},()=>{if(valid()){lifeReady=true;say('Publica las reglas de actividades.');}}));
  for(const n of ['Marcos','Fany'])stops.push(onSnapshot(doc(db,'mundoDetalles',n),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){notes[n]=s.data()||null;if(tab==='life'&&lifeTab==='duo')draw();}},()=>{}));
  for(const n of ['Marcos','Fany'])stops.push(onSnapshot(doc(db,'mundoCoop',n),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){coop[n]=s.data()||null;if(tab==='life'&&lifeTab==='duo')draw();}},()=>{}));
- const walkTimer=setInterval(()=>{if(!valid()||!w||busy||draft||petMood||careState?.sleepAt||tab!=='home'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const p=root.querySelector('.worldPet');if(!p)return;const targets=Object.entries(objects).filter(([id,pos])=>pos.zone===zone&&['sofa','armchair','rug','toy','tv','pillow'].includes(byId[id]?.shape));const spot=targets.length&&Math.random()<.6?targets[Math.floor(Math.random()*targets.length)][1]:{x:25+Math.random()*50,y:55+Math.random()*20};walkSpot={x:limit(spot.x,22,78),y:limit(spot.y-3,48,78)};p.classList.add('lifeWalking');p.style.left=walkSpot.x+'%';p.style.top=walkSpot.y+'%';setTimeout(()=>p.classList.remove('lifeWalking'),950);},6500);
- const timer=setInterval(()=>{if(valid()&&!busy&&!draft&&!['shop','decor','wardrobe'].includes(tab))draw();},30000);
- const rewardTimer=setInterval(()=>{if(!valid()||busy||draft)return;let expired=false;for(const t of root.querySelectorAll('[data-reward-until]')){const ms=Math.max(0,Number(t.dataset.rewardUntil)-Date.now());t.textContent=remaining(ms);if(!ms)expired=true;}for(const bar of root.querySelectorAll('[data-reward-clock]')){const total=Number(bar.dataset.duration),v=Math.max(0,Math.min(total,total-(Number(bar.dataset.rewardClock)-Date.now())));bar.firstElementChild.style.width=100*v/total+'%';bar.setAttribute('aria-valuenow',String(Math.round(v)));}if(expired)draw();},1000);
+ const walkTimer=setInterval(()=>{if(!valid()||document.hidden||!w||busy||draft||petMood||careState?.sleepAt||tab!=='home'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const p=root.querySelector('.worldPet');if(!p)return;const targets=Object.entries(objects).filter(([id,pos])=>pos.zone===zone&&['sofa','armchair','rug','toy','tv','pillow'].includes(byId[id]?.shape));const spot=targets.length&&Math.random()<.6?targets[Math.floor(Math.random()*targets.length)][1]:{x:25+Math.random()*50,y:55+Math.random()*20};walkSpot={x:limit(spot.x,22,78),y:limit(spot.y-3,48,78)};p.classList.add('lifeWalking');p.style.left=walkSpot.x+'%';p.style.top=walkSpot.y+'%';setTimeout(()=>p.classList.remove('lifeWalking'),950);},6500);
+ const timer=setInterval(()=>{if(valid()&&!document.hidden&&!busy&&!draft&&!['shop','decor','wardrobe'].includes(tab))draw();},30000);
+ const rewardTimer=setInterval(()=>{if(!valid()||document.hidden||busy||draft)return;let expired=false;for(const t of root.querySelectorAll('[data-reward-until]')){const ms=Math.max(0,Number(t.dataset.rewardUntil)-Date.now());t.textContent=remaining(ms);if(!ms)expired=true;}for(const bar of root.querySelectorAll('[data-reward-clock]')){const total=Number(bar.dataset.duration),v=Math.max(0,Math.min(total,total-(Number(bar.dataset.rewardClock)-Date.now())));bar.firstElementChild.style.width=100*v/total+'%';bar.setAttribute('aria-valuenow',String(Math.round(v)));}if(expired)draw();},1000);
  draw();return ()=>{active=false;clearFoodDrag();if(audio)audio.close().catch(()=>{});clearInterval(timer);clearInterval(rewardTimer);clearInterval(walkTimer);clearTimeout(moodTimer);clearTimeout(toastTimer);stops.forEach(s=>s());};
 }
