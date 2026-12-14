@@ -139,3 +139,6 @@ Cartera nueva $0, regalo $25 cada 20 horas, minijuegos $7–$85 por nivel, juego
 
 ### 2.9.1
 Premios con estados disponible/pendiente/cobrado, barras de objetivos, cuenta regresiva del regalo (20 h) y reto (7 días), contador de premios listos, pestañas de logros, nivel y medallas. Lecturas de respuestas respetan privacidad: los juegos de pareja solo consultan la respuesta ajena después de registrar la propia. Los minijuegos muestran avance y espera de 10 s entre cobros; diario y rondas reflejan cobro compartido. No cambian economía, datos ni reglas de Firebase.
+
+### 2.9.2
+La tienda agrupa los artículos por familia de mueble y accesorios con el número de variantes. Las barras de categorías conservan su desplazamiento y selección. Se mantiene el anclaje del gato y los muebles al pulsar; transiciones de habitación y contenido, ilustraciones de frutas y celebración de monedas en minijuegos. Se cobra automáticamente un nivel nuevo cuando la cartera lo permite; se avanza después de confirmar el cobro. Se puede elegir cualquier nivel desbloqueado, y repetir los cobrados como práctica sin duplicar recompensas. No cambian las reglas, la economía ni el progreso.
