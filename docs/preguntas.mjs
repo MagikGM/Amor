@@ -517,3 +517,13 @@ export const questions = [
   "¿Qué tema te gustaría que retomáramos mañana con más calma?",
   "¿Qué pregunta de este diario te gustaría que inventáramos juntos?"
 ];
+
+// Sin reemplazo durante cada ciclo; los índices nunca dependen de la fecha.
+export function pickQuestion(history=[],random=Math.random){
+ const used=new Set(history);
+ let pool=questions.map((_,i)=>i).filter(i=>!used.has(i));
+ let cycle=history;
+ if(!pool.length){cycle=[];pool=questions.map((_,i)=>i).filter(i=>i!==history.at(-1));}
+ const index=pool[Math.floor(random()*pool.length)];
+ return {index,question:questions[index],history:[...cycle,index]};
+}
