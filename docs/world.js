@@ -216,7 +216,7 @@ export function openWorld(root,name){
  }
  function showEarn(body){
   const count=readyCount(),summary=el('div',null,'rewardSummary');summary.append(el('strong',count?count+' para cobrar':'Sin premios disponibles'),el('span',count?'¡Vamos!':'Sigamos jugando','rewardPill'));body.append(summary);
-  body.append(chips([['all','Actividades'],['awards','Logros'],['level','Nivel'],['badges','Medallas']],rewardTab,id=>{rewardTab=id;draw();const pane=root.querySelector('.worldSheetBody');if(pane)pane.scrollTop=0;}));
+  const awardReady=awards.filter(a=>!w.claimed.includes(a[0])&&(a[3]==='owned'?w.owned.length:w[a[3]])>=a[2]).length;body.append(chips([['all','Actividades'+(count-awardReady?' · '+(count-awardReady):'')],['awards','Logros'+(awardReady?' · '+awardReady:'')],['level','Nivel'],['badges','Medallas']],rewardTab,id=>{rewardTab=id;draw();const pane=root.querySelector('.worldSheetBody');if(pane)pane.scrollTop=0;}));
   if(rewardTab==='all'){
    const cards=el('div',null,'rewardList'),ms=rewardTime(w.lastDaily,20),dailyState=ms?'pending':'ready';
    const gift=rewardCard('Regalo',daily(w),dailyState,'gift');if(ms)rewardCountdown(gift,w.lastDaily,20);else rewardLine(gift,'Listo',1,1);rewardAction(gift,dailyState,ms?'En espera':'Cobrar',collectDaily);cards.append(gift);
@@ -233,7 +233,7 @@ export function openWorld(root,name){
    const sorted=Array.from(cards.children).sort((a,b)=>Number(b.dataset.state==='ready')-Number(a.dataset.state==='ready'));cards.replaceChildren(...sorted);body.append(cards);
    body.append(el('h3','Minijuegos','rewardSectionTitle'));
    const games=el('div',null,'rewardList');for(const [id,title] of [['memory','Memoria de frutas'],['harvest','Cosecha rápida'],['sequence','Secuencia de frutas'],['puzzle','Rompecabezas'],['math','Fruticuentas'],['colors','Ojo de gato']]){
-    const n=(w.levels?.[id]||0)+1,card=rewardCard(title,prizeFor(n),'pending','fun');rewardLine(card,'Nivel '+n,0,1);const go=button('Jugar ↗',()=>{},'secondary');go.dataset.go='juegos';go.dataset.game=id;card.append(go);games.append(card);
+    const n=(w.levels?.[id]||0)+1,card=rewardCard(title,prizeFor(n),'pending','fun');card.append(el('small','Siguiente nivel: '+n,'rewardMuted'));const go=button('Jugar ↗',()=>{},'secondary');go.dataset.go='juegos';go.dataset.game=id;card.append(go);games.append(card);
    }body.append(games);
   }else if(rewardTab==='awards'){
    const list=el('div',null,'rewardList');const entries=awards.map(a=>{const n=a[3]==='owned'?w.owned.length:w[a[3]],done=w.claimed.includes(a[0]);return {a,n,done,state:done?'claimed':n>=a[2]?'ready':'pending'};});
