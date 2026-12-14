@@ -1,9 +1,9 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.4';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.4';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.4';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.4';
+import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.5';
+import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.5';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.5';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.5';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -189,7 +189,7 @@ export function openWorld(root,name){
  }
  async function resetTestWorld(){
   if(name!=='Marcos'||!resetAvailable||busy)return;
-  if(!confirm('Este reinicio borra el dinero, niveles, compras, muebles, ropa, despensa y logros de nuestro mundo PARA LOS DOS. No borra recuerdos, citas, dibujos ni preguntas. Cierra la app en los demás dispositivos antes de continuar. ¿Continuar?'))return;
+  if(!confirm('Este reinicio borra el dinero, niveles, compras, muebles, ropa, despensa y logros de nuestro mundo PARA LOS DOS. Los seis minijuegos y los dos juegos de pareja empiezan desde el principio. No borra recuerdos, citas, dibujos ni el diario de preguntas. Cierra la app en los demás dispositivos antes de continuar. ¿Continuar?'))return;
   if(prompt('Escribe REINICIAR MUNDO para confirmar.','')!=='REINICIAR MUNDO')return;
   resetting=true;
   const ok=await action(async()=>{
@@ -197,7 +197,9 @@ export function openWorld(root,name){
    if(obj.size+hab.size>450)throw Error('Hay demasiados objetos para un reinicio único. Usa la consola de Firebase.');
    const batch=writeBatch(db);batch.set(doc(db,'mundo','reinicio'),{at:stamp()});
    for(const d of [...obj.docs,...hab.docs])batch.delete(d.ref);
-   batch.delete(wallet);batch.delete(petRef);batch.delete(careRef(db));await batch.commit();
+   batch.delete(wallet);batch.delete(petRef);batch.delete(careRef(db));
+   for(const type of ['probable','prefieres'])batch.delete(doc(db,'juegos',type));
+   await batch.commit();
   },'Mundo reiniciado',()=>{resetAvailable=false;});
   resetting=false;if(ok)globalThis.location.reload();
  }
