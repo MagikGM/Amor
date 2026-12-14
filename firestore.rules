@@ -79,6 +79,7 @@ service cloud.firestore {
           && d.abierta == request.time;
       }
       allow get: if esMiembro() && tipoValido();
+      allow delete: if tipoValido() && resetWorld();
       allow create: if esMiembro() && tipoValido() && datosRonda() && request.resource.data.numero == 1;
       allow update: if esMiembro() && tipoValido() && datosRonda()
         && request.resource.data.numero == resource.data.numero + 1
@@ -169,7 +170,9 @@ service cloud.firestore {
       allow create: if esMiembro() && perfil() == 'Marcos'
         && request.resource.data == {'at':request.time}
         && exists(worldWallet()) && !existsAfter(worldWallet())
-        && !existsAfter(worldPet()) && !existsAfter(carePath());
+        && !existsAfter(worldPet()) && !existsAfter(carePath())
+        && !existsAfter(/databases/$(database)/documents/juegos/probable)
+        && !existsAfter(/databases/$(database)/documents/juegos/prefieres);
     }
     function supply(id) { return {'bite':[1,2,'food'],'basic':[4,12,'food'],'fish':[8,25,'food'],'rice':[12,30,'food'],'soup':[18,35,'food'],'bento':[30,45,'food'],'feast':[55,55,'food'],'royal':[100,75,'food'],'water':[3,25,'water'],'milk':[6,40,'water'],'juice':[12,55,'water']}.get(id,[0,0,'']); }
     function cap(k) { return {'food':28800000,'water':28800000,'fun':43200000,'clean':43200000,'sleep':64800000}[k]; }
