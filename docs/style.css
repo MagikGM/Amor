@@ -515,3 +515,52 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 .worldLevel:has(+ .worldGift){top:calc(138px + env(safe-area-inset-top,0px))}.worldGift:not(.worldGiftReady)~.worldLevel{top:calc(138px + env(safe-area-inset-top,0px))}
 .gameGoal{display:grid;gap:5px;margin:8px 0 12px;background:#fff7e9;border:1px solid #dbc6ae;border-radius:12px;padding:9px;color:#735e4c}.gameGoal small{font-size:12px}.gameGoal button{min-height:36px}.gameGoal[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.rewardProgress i{transition:none}}
+
+/* 2.9.2 — Catálogo ilustrado, navegación estable y juegos. */
+.worldGame button.worldPet,.worldGame button.worldProp{transform:translate(-50%,-50%);scale:1}
+.worldGame button.worldPet:not(:disabled):active,.worldGame button.worldProp:not(:disabled):active{transform:translate(-50%,-50%)!important;scale:1}
+.worldGame .worldPet svg{transform-origin:50% 75%;transform-box:fill-box}
+.worldGame .worldPet[data-mood="happy"] svg{animation:cat-pat-centered .36s ease-in-out 2 alternate}
+@keyframes cat-pat-centered{from{transform:translateY(0) scale(1)}to{transform:translateY(-7px) scale(1.025,.98)}}
+.worldChips{scroll-snap-type:none;overflow-x:auto;overflow-y:hidden;position:relative;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.worldChips::-webkit-scrollbar{display:none}.worldChips button{flex:none;scroll-snap-align:none;white-space:nowrap;border-radius:15px}
+.worldChips button[aria-pressed=true]{background:#d4e4be;border-color:#9fb588;color:#455c3b;box-shadow:inset 0 -2px 0 #a5bd8a}
+.worldCollectionGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin:8px 0}
+.worldCollectionTile{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0;padding:8px 5px;background:#fff7e8;border:1px solid #d9c1aa;border-radius:15px;box-shadow:0 3px 0 #e5d0b8}
+.worldCollectionTile:hover{background:#f4ecd7}.worldCollectionTile strong{font-size:12px;line-height:1.2}.worldCollectionTile small{font-size:10px;color:#8a705e}
+.worldCollectionArt{display:grid;place-items:center;width:65px;height:65px}.worldCollectionArt svg{display:block;width:100%;height:100%}
+.shopCrumb{display:flex;align-items:center;gap:10px;margin:6px 0}.shopCrumb strong{font-size:13px}.shopCrumb button{font-size:12px;padding:5px 9px}
+.worldCategoryEnter .worldResults,.worldCategoryEnter .worldShop,.worldCategoryEnter .rewardList,.worldCategoryEnter .rewardLevel,.worldCategoryEnter .worldBadgeGrid,.worldCategoryEnter .worldBath{animation:world-category-in .22s cubic-bezier(.2,.8,.2,1) both}
+.worldZoneEnter .worldScenery,.worldZoneEnter .worldFloor,.worldZoneEnter .worldRoof,.worldZoneEnter .worldBaseRug,.worldZoneEnter .worldProp,.worldZoneEnter .worldPet{animation:world-zone-in .32s ease-out both}
+@keyframes world-category-in{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+@keyframes world-zone-in{from{opacity:0}to{opacity:1}}
+.illustratedGameList{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
+.illustratedGameList .gameTile{min-height:115px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px 6px;box-shadow:0 3px 0 #c3cddb66}
+.illustratedGameList .gameTile .gameIcon{font-size:45px;display:grid;place-items:center;min-height:51px}
+.illustratedGameList .gameTile b{font-size:clamp(15px,3.3vw,20px);line-height:1.2}
+.illustratedMini{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(160deg,#fffaf0,#e8f2e6);border-color:#b6c8a9;border-radius:19px;box-shadow:0 4px 0 #b7c9a73c;padding:12px}
+.miniTop{display:flex;align-items:center;gap:8px;background:#fff7e7;border:1px solid #dac6ad;border-radius:15px;padding:5px 10px;margin-bottom:8px}
+.miniHero{width:60px;height:60px;flex:none}.miniHero svg{width:100%;height:100%;animation:world-pet 3s ease-in-out infinite}
+.miniTop h3{display:flex;flex:1;justify-content:space-between;align-items:center;gap:8px;margin:0;font-size:18px}
+.miniPrize{display:flex;gap:4px;align-items:center;background:#fff1cd;border:1px solid #d7bf82;border-radius:15px;padding:3px 8px;color:#6d5139;font-size:15px}.miniPrize svg{width:25px;height:25px;flex:none}
+.miniLevelPicker{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:5px 0}.miniLevelPicker input{width:73px;min-height:36px;padding:5px 6px;text-align:center;border-radius:11px;background:#fffdf4;border:1px solid #c4b39a}.miniLevelPicker button,.illustratedMini .group button{font-size:12px;padding:8px 10px;min-height:36px}
+.illustratedMini .gameFeedback{min-height:24px;text-align:center;font-size:13px;font-weight:bold;margin:8px 0;color:#637755}.illustratedMini .gameGoal{padding:6px 10px;margin:5px 0}.illustratedMini .gameGoal small{margin:0;font-size:11px}
+.illustratedMini .progressiveGrid{margin:9px auto;gap:clamp(3px,1vw,9px)}
+.illustratedMini .miniCell{background:#f8e8cf;border-color:#cbb191;box-shadow:0 3px 0 #bca17e55;color:#725744;overflow:hidden}
+.illustratedMini .miniCell svg{width:85%;height:85%;pointer-events:none;display:block}
+.illustratedMini .miniCell.miniFruit{background:#fff6e7}.illustratedMini .miniCell.miniMatched{background:#dce9c7;border-color:#acc48e;box-shadow:0 2px 0 #a2b48655}
+.illustratedMini .miniCell.miniReveal svg{animation:mini-flip .23s ease-out}
+.illustratedMini .miniCell.extraFlash:disabled{background:#f5cf73!important;box-shadow:inset 0 0 0 3px #e4ac49,0 2px 0 #c29b5a}
+.illustratedMini .miniCell.extraBlank{background:#e2dfce;box-shadow:none;border-style:dashed}
+.illustratedMini .miniCell.colorCell{border:0;box-shadow:none}
+.illustratedMini .progressiveGrid[data-game="math"] .miniCell,.illustratedMini .progressiveGrid[data-game="puzzle"] .miniCell{background:#e1ead4;border-color:#b0c49b}
+.illustratedMini .progressiveGrid[data-game="puzzle"] .miniCell.extraBlank{background:#ede9d9}
+.illustratedMini .group{justify-content:center}
+.miniVictory{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff5ddeb;backdrop-filter:blur(2px);animation:world-zone-in .16s ease-out;overflow:hidden}
+.miniVictoryCat{width:120px;height:120px;animation:mini-win .46s cubic-bezier(.2,.8,.2,1)}.miniVictoryCat svg{width:100%;height:100%}
+.miniVictory>strong{z-index:2;display:flex;align-items:center;gap:6px;color:#6e5639;font-size:32px;background:#fff9e9;border:2px solid #e1c688;border-radius:25px;padding:5px 16px;animation:mini-win .4s ease-out}
+.miniVictory>strong span svg{width:35px;height:35px;display:block}.miniFlyingCoin{position:absolute;left:50%;top:48%;width:26px;height:26px;opacity:0;pointer-events:none;animation:coin-burst .85s cubic-bezier(.2,.65,.25,1) both}.miniFlyingCoin svg{width:100%;height:100%}
+@keyframes mini-flip{from{opacity:.4;transform:scaleX(.25)}to{opacity:1;transform:scaleX(1)}}
+@keyframes mini-win{0%{transform:scale(.6);opacity:0}65%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes coin-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1}70%{opacity:1;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(170deg)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 45px)) rotate(260deg) scale(.7)}}
+@media(prefers-reduced-motion:reduce){.worldCategoryEnter *,.worldZoneEnter *,.miniHero svg,.miniVictory,.miniVictoryCat,.miniVictory>strong,.miniFlyingCoin,.miniReveal svg{animation:none!important}.miniFlyingCoin{display:none}}
