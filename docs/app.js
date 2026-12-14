@@ -309,7 +309,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b || b.disabled)return;
   const d=b.dataset;
   try{
-    if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria','memory','harvest','sequence','puzzle','math','colors'].includes(d.game)?d.game:null;return go(d.go);}
+    if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria','memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap'].includes(d.game)?d.game:null;return go(d.go);}
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
       if(googleMode){
