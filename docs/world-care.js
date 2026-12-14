@@ -2,8 +2,8 @@ import {doc,runTransaction,serverTimestamp} from 'https://www.gstatic.com/fireba
 export const H=3600000;
 export const capacity={food:8*H,water:8*H,fun:12*H,clean:12*H,sleep:18*H};
 export const supplies=[
- ['bite','Bocadito',1,2,'food'],['basic','Croquetitas',3,12,'food'],['fish','Pescadito',8,25,'food'],['rice','Arrocito',12,30,'food'],['soup','Sopita',18,35,'food'],['bento','Bento de gatito',30,45,'food'],['feast','Banquete',55,55,'food'],['royal','Festín de estrellas',100,75,'food'],
- ['water','Agüita',2,25,'water'],['milk','Lechita',6,40,'water'],['juice','Jugo de frutas',12,55,'water']
+ ['bite','Bocadito',1,2,'food'],['basic','Croquetitas',4,12,'food'],['fish','Pescadito',8,25,'food'],['rice','Arrocito',12,30,'food'],['soup','Sopita',18,35,'food'],['bento','Bento de gatito',30,45,'food'],['feast','Banquete',55,55,'food'],['royal','Festín de estrellas',100,75,'food'],
+ ['water','Agüita',3,25,'water'],['milk','Lechita',6,40,'water'],['juice','Jugo de frutas',12,55,'water']
 ];
 export const supplyById=Object.fromEntries(supplies.map(i=>[i[0],i]));
 export const careRef=db=>doc(db,'mundo','cuidados');
@@ -28,7 +28,7 @@ export async function careAction(db,kind,item=''){
    if(kind==='buy'){if(n>=99)throw Error('La despensa está llena.');if(w.balance<f[2])throw Error('No tenemos suficiente dinero.');delta=-f[2];next.stock={...p.stock,[item]:n+1};}
    else{if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(!n)throw Error('Primero compremos este alimento.');if(value(p,f[4],now)>=100)throw Error('Nuestro gatito está satisfecho.');next.stock={...p.stock,[item]:n-1};next[f[4]]=boost(p,f[4],f[3],now);count=true;}
   }else if(kind==='bath'){
-   if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=3?-3:0;next.clean=boost(p,'clean',40,now);count=true;
+   if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',40,now);count=true;
   }else if(kind==='sleep'){
    if(p.sleepAt)throw Error('Ya está dormidito.');
    const bed=await tx.get(doc(db,'mundoObjetos',item));if(!bed.exists()||!w.owned.includes(item)||!(/^(cama|obj_bed_[a-z]+)(~([2-9]|1[0-9]|20))?$/.test(item)))throw Error('Necesitamos colocar una cama.');
