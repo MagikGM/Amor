@@ -251,7 +251,7 @@ service cloud.firestore {
       function helped(o,k) { return o.duo[k] != null && (o.duoPaid == null || o.duo[k] > o.duoPaid) && request.time < o.duo[k]+duration.value(24,'h'); }
       function cooked(d) {
         let p = getAfter(carePath()).data;
-        return exists(carePath()) && p.at == request.time && p.action == 'cook' && p.item == cropInfo(d.item)[3];
+        return exists(carePath()) && p.at == request.time && p.action == 'cook' && p.item == (d.action == 'mix' ? 'royal' : cropInfo(d.item)[3]);
       }
       function activity(d,o,w) {
         let k = d.item;
@@ -261,6 +261,8 @@ service cloud.firestore {
           || (d.action == 'harvest' && k == o.crop && mature(o) && changedLife(d,o,['fruit','harvests','crop','planted','watered']) && emptyPlot(d) && fruitChange(d,o,k,3) && d.harvests == o.harvests+1)
           || (d.action == 'sell' && changedLife(d,o,['fruit']) && fruitChange(d,o,k,-1))
           || (d.action == 'cook' && changedLife(d,o,['fruit']) && fruitChange(d,o,k,-2) && cooked(d))
+          || (d.action == 'mix' && changedLife(d,o,['fruit']) && o.fruit.strawberry > 0 && o.fruit.apple > 0 && o.fruit.starfruit > 0
+            && d.fruit == {'strawberry':o.fruit.strawberry-1,'apple':o.fruit.apple-1,'starfruit':o.fruit.starfruit-1} && cooked(d))
           || (d.action == 'explore' && k in ['fish','butterfly','gem','star'] && changedLife(d,o,['finds','explored']) && (o.explored == null || request.time >= o.explored+duration.value(2,'h')) && d.explored == request.time && d.finds.diff(o.finds).affectedKeys().hasOnly([k]) && d.finds[k] == o.finds[k]+1)
           || (d.action == 'mission' && mission(d,o,w))
           || (d.action == 'help' && k == perfil() && !helped(o,k) && changedLife(d,o,['duo']) && d.duo.diff(o.duo).affectedKeys().hasOnly([k]) && d.duo[k] == request.time)
@@ -280,6 +282,16 @@ service cloud.firestore {
         'duo':{'Marcos':null,'Fany':null},'duoPaid':null,'action':'start','item':'','at':request.time
       };
       allow update: if esMiembro() && validLife(request.resource.data,resource.data);
+      allow delete: if resetWorld();
+    }
+    match /mundoCoop/{name} {
+      function roundValid(d) { return d.round is int && d.round >= 0 && d.round*300000 <= request.time.toMillis() && request.time.toMillis() < (d.round+1)*300000; }
+      function validCoop(d) { return d.keys().hasOnly(['round','score','at']) && d.keys().hasAll(['round','score','at']) && roundValid(d) && d.at == request.time && d.score is int && d.score >= 1 && d.score <= 6; }
+      allow get: if esMiembro() && name in ['Marcos','Fany'];
+      allow create: if esMiembro() && perfil() == name && validCoop(request.resource.data) && request.resource.data.score == 1;
+      allow update: if esMiembro() && perfil() == name && validCoop(request.resource.data)
+        && ((request.resource.data.round == resource.data.round && request.resource.data.score == resource.data.score+1)
+        || (request.resource.data.round > resource.data.round && request.resource.data.score == 1));
       allow delete: if resetWorld();
     }
     match /mundoDetalles/{name} {
@@ -329,8 +341,8 @@ service cloud.firestore {
         return (d.action == 'buy' && changedCare(d,o,['stock']) && stockChange(d,o,1))
           || (d.action == 'eat' && consume(d,o))
           || (d.action == 'cook' && changedCare(d,o,['stock']) && stockChange(d,o,1)
-            && getAfter(lifePath()).data.at == request.time && getAfter(lifePath()).data.action == 'cook'
-            && cropInfo(getAfter(lifePath()).data.item)[3] == d.item)
+            && getAfter(lifePath()).data.at == request.time && getAfter(lifePath()).data.action in ['cook','mix']
+            && (getAfter(lifePath()).data.action == 'mix' ? d.item == 'royal' : cropInfo(getAfter(lifePath()).data.item)[3] == d.item))
           || (d.action == 'medicine' && changedCare(d,o,['medicineUntil']) && o.get('medicineUntil',0) <= d.clock
             && ( (o.food <= d.clock ? 1 : 0) + (o.water <= d.clock ? 1 : 0) + (o.clean <= d.clock ? 1 : 0) + (o.fun <= d.clock ? 1 : 0) ) >= 2
             && d.medicineUntil == d.clock+14400000)
