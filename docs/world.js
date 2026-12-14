@@ -1,10 +1,10 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.1';
-import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.1';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.1';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.1';
-import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.1';
+import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.2';
+import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.2';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.2';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.2';
+import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.2';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,7 +15,7 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.1';
+import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.2';
 const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds.filter(id=>!endlessIds.includes(id))];
 export const prizeFor=(n,id)=>id==='volley'?20+8*n:5+2*n;
 export async function claimEndless(id,score,run){
@@ -113,7 +113,7 @@ export function openWorld(root,name){
  function transact(fn){return runTransaction(db,async tx=>{const snap=await tx.get(wallet);if(!snap.exists())throw Error('Primero abramos nuestro mundito.');const old=snap.data();tx.update(wallet,fn(old));});}
  function create(){action(()=>runTransaction(db,async tx=>{if(!(await tx.get(wallet)).exists())tx.set(wallet,initial());}),'¡Bienvenidos a nuestro mundito!');}
  function ensurePet(){if(!valid()||resetting||!w||!petLoaded||pet||petCreating||petError)return;petCreating=true;runTransaction(db,async tx=>{const s=await tx.get(petRef);if(!s.exists())tx.set(petRef,petInitial());}).catch(()=>{petError=true;say('No se pudo preparar el gato. Publica las nuevas reglas de Firebase.');draw();}).finally(()=>{petCreating=false;});}
- function buy(i){if(!confirm('¿Comprar '+i.name+' por '+money(i.price)+' virtuales?'))return;action(async()=>{try{await transact(o=>{const id=nextUnit(o,i);if(!id)throw Error('Ya tenemos el máximo de unidades.');if(o.balance<i.price)throw Error('No tenemos suficiente dinero.');return {balance:o.balance-i.price,owned:[...o.owned,id],lastItem:id};});}catch(e){if(e.code==='permission-denied'){console.warn('Compra rechazada por Firestore',{item:i.id,price:i.price,code:e.code});throw Error('No se autorizó la compra de '+i.name+' ('+i.id+'). Comprueba que las reglas 3.3.1 estén publicadas. No se descontó dinero.');}throw e;}},'¡Compra realizada!');}
+ function buy(i){if(!confirm('¿Comprar '+i.name+' por '+money(i.price)+' virtuales?'))return;action(async()=>{try{await transact(o=>{const id=nextUnit(o,i);if(!id)throw Error('Ya tenemos el máximo de unidades.');if(o.balance<i.price)throw Error('No tenemos suficiente dinero.');return {balance:o.balance-i.price,owned:[...o.owned,id],lastItem:id};});}catch(e){if(e.code==='permission-denied'){console.warn('Compra rechazada por Firestore',{item:i.id,price:i.price,code:e.code});throw Error('No se autorizó la compra de '+i.name+' ('+i.id+'). Comprueba que las reglas 3.3.2 estén publicadas. No se descontó dinero.');}throw e;}},'¡Compra realizada!');}
  function collectDaily(){action(()=>transact(o=>{if(!cooldown(o.lastDaily,20))throw Error('El siguiente regalo aún no está disponible.');return {balance:o.balance+daily(o),lastDaily:stamp()};}),'¡Regalo cobrado!');}
  function needValue(n){return value(careState,n[0]);}
  function react(mood='happy',spot=null){petMood=mood;petSpot=spot;clearTimeout(moodTimer);draw();moodTimer=setTimeout(()=>{petMood='';petSpot=null;if(!draft)draw();},2200);}
