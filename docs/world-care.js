@@ -20,6 +20,7 @@ export function boost(p,k,percent,now){return Math.min(now+capacity[k],Math.max(
 export function initialCare(now=Date.now()){return {food:now+capacity.food*3/4,water:now+capacity.water*3/4,fun:now+capacity.fun*3/4,clean:now+capacity.clean*3/4,sleep:now+capacity.sleep*3/4,sleepAt:0,bed:'',stock:Object.fromEntries(supplies.map(i=>[i[0],i[0]==='basic'||i[0]==='water'?3:0])),clock:now,action:'start',item:'',at:serverTimestamp()};}
 export async function ensureCare(db){return runTransaction(db,async tx=>{const r=careRef(db),s=await tx.get(r);if(!s.exists())tx.set(r,initialCare());});}
 export const foodBored=(p,id)=>supplyById[id]?.[4]==='food'&&p?.foodLast===id&&(p.foodStreak||0)>=3;
+export const ill=(p,now=Date.now())=>!!p&&(p.medicineUntil||0)<=now&&['food','water','clean','fun'].filter(k=>p[k]<=now).length>=2;
 export const needsScoop=(p,now=Date.now())=>!!p?.poopDue&&p.poopDue<=now;
 export async function careAction(db,kind,item='',zone='casa'){
  return runTransaction(db,async tx=>{
@@ -33,6 +34,8 @@ export async function careAction(db,kind,item='',zone='casa'){
    else{if(p.sleepAt)throw Error('Primero despertemos al gato.');if(!n)throw Error('Primero compremos este alimento.');if(foodBored(p,item))throw Error('Se cansó de esta comida. Elijamos otra.');if(value(p,f[4],now)>=100)throw Error('Nuestro gato está satisfecho.');next.stock={...p.stock,[item]:n-1};next[f[4]]=boost(p,f[4],f[3],now);count=true;
     if(f[4]==='food'){next.foodLast=item;next.foodStreak=p.foodLast===item?(p.foodStreak||0)+1:1;next.poopDue=p.poopDue||now+1800000;next.poopZone=p.poopDue?p.poopZone:zone;}
    }
+  }else if(kind==='medicine'){
+   if(!ill(p,now))throw Error('No necesita medicina.');if(w.balance<15)throw Error('Necesitamos $15.');delta=-15;count=true;next.medicineUntil=now+4*H;
   }else if(kind==='rename'){
    const title=String(item).trim();if(title.length>20)throw Error('Máximo 20 caracteres.');next.item=title;next.petName=title;
   }else if(kind==='scoop'){
