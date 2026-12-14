@@ -4,6 +4,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 
 import { questions } from './preguntas.mjs';
+import {progressBar} from './reward-ui.js?v=2.9.1';
 const mexicoDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Mexico_City'});
 const labelDate = new Intl.DateTimeFormat('es-MX', {timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 const formatDay = day => labelDate.format(new Date(day+'T12:00:00Z'));
@@ -92,8 +93,20 @@ export function openDiary(root, name) {
       form.append(label,actions); form.hidden=true;
       const answers=element('div');
       body.replaceChildren(diaryHeading(cat,question),status,form,answers);
-      const receipts=new Map();
-      let update=0, sending=false;
+      const receipts=new Map(),rewardBox=element('div',null,'gameGoal');
+      body.insertBefore(rewardBox,form);
+      let update=0,sending=false,walletLoaded=false,wallet=null,rewardBusy=false,paidHere=false,rewardError='';
+      function showReward(){
+        if(!valid())return;rewardBox.replaceChildren();if(day.id!==current?.turno)return;
+        const n=Number(receipts.get(name)===true)+Number(receipts.get(other)===true),paid=paidHere||(walletLoaded&&wallet&&(wallet.lastDiary||0)>=data.numero);
+        const header=element('div',null,'rewardLine');header.append(element('strong','Recompensa'),element('b','$25'));rewardBox.append(header,element('small',receipts.size<2?'Consultando…':'Sobres · '+n+'/2'),progressBar('Sobres entregados',n,2));
+        const b=button(paid?'✓ Cobrado':!walletLoaded?'Consultando…':!wallet?'Abre nuestro mundo':n<2?'Faltan '+(2-n)+' sobres':'Cobrar $25',async()=>{
+          if(rewardBusy||paid||n<2||!wallet)return;rewardBusy=true;rewardError='';showReward();
+          try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',day.id);paidHere=true;}
+          catch(e){rewardError=e.message||'No pudimos cobrar.';}finally{rewardBusy=false;showReward();}
+        },paid||n<2?'secondary':'primary');b.disabled=rewardBusy||paid||!walletLoaded||!wallet||n<2||receipts.size<2;rewardBox.append(b);if(rewardError)rewardBox.append(element('small',rewardError,'quiet'));
+      }
+      stops.push(onSnapshot(doc(db,'mundo','cartera'),{includeMetadataChanges:true},s=>{if(valid()&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites){walletLoaded=true;wallet=s.data()||null;showReward();}},()=>{if(valid()){walletLoaded=false;showReward();}}));showReward();
       const ref=(type,who)=>doc(day.ref,type,who);
       async function send(value){
         if(sending || !valid())return;
@@ -124,20 +137,13 @@ export function openDiary(root, name) {
             if(!s.exists())return;
             answers.append(element('strong',who[i]),element('p',s.data().respuesta??'Prefiero pasar esta pregunta.','entry'));
           });
-          if(partner&&day.id===current?.turno){
-            const reward=button('Cobrar $25 para nuestro mundo',async()=>{
-              reward.disabled=true;
-              try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',day.id);if(valid())reward.textContent='¡$25 compartidos!';}
-              catch(e){if(valid()){reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message;reward.disabled=false;}}
-            });answers.append(reward);
-          }
         }catch(e){if(valid() && n===update)status.textContent=message(e);}
       }
       for(const who of [name,other]){
         stops.push(onSnapshot(ref('entregas',who),{includeMetadataChanges:true},s=>{
           if(!valid() || s.metadata.fromCache || s.metadata.hasPendingWrites)return;
           if(receipts.get(who)===s.exists())return;
-          receipts.set(who,s.exists());refresh();
+          receipts.set(who,s.exists());showReward();refresh();
         },e=>{if(valid())status.textContent=message(e);}));
       }
     }
