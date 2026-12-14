@@ -237,7 +237,7 @@ service cloud.firestore {
           || (d.action == 'eat' && consume(d,o))
           || (d.action == 'rename' && changedCare(d,o,['petName']) && d.petName is string && d.petName.size() <= 20 && d.petName == d.item)
           || (d.action == 'scoop' && changedCare(d,o,['poopDue','poopZone','clean']) && o.get('poopDue',0) > 0 && o.poopDue <= d.clock && d.poopDue == 0 && d.poopZone == '' && d.clean == boost(o,'clean',10,d.clock))
-          || (d.action == 'bath' && o.sleepAt == 0 && changedCare(d,o,['clean']) && o.clean < d.clock+cap('clean') && d.clean == boost(o,'clean',40,d.clock))
+          || (d.action == 'bath' && o.sleepAt == 0 && (o.get('poopDue',0) == 0 || o.poopDue > d.clock) && changedCare(d,o,['clean']) && o.clean < d.clock+cap('clean') && d.clean == boost(o,'clean',40,d.clock))
           || (d.action == 'sleep' && o.sleepAt == 0 && changedCare(d,o,['sleepAt','bed']) && d.sleepAt == d.clock && d.bed == d.item && placeBed(d.bed))
           || (d.action == 'wake' && o.sleepAt > 0 && changedCare(d,o,['sleep','sleepAt','bed']) && d.sleepAt == 0 && d.bed == ''
             && d.sleep == d.clock+min2(cap('sleep'),max2(0,o.sleep-o.sleepAt)+max2(0,d.clock-o.sleepAt)*3));
