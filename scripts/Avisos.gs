@@ -102,6 +102,7 @@ function revisarAvisos(){
   try{
     const now=new Date(),day=Utilities.formatDate(now,P_TZ,'yyyy-MM-dd'),clock=Utilities.formatDate(now,P_TZ,'HH:mm');
     const before=pLoad_(),control=pGet_('estado/diario');
+    const diaryToday=!!control?.abierta&&Utilities.formatDate(new Date(control.abierta),P_TZ,'yyyy-MM-dd')===day;
     const turn=control?.turno||null,answered={};
     if(turn)for(const n of P_NOMBRES)answered[n]=!!pGet_('turnos/'+turn+'/entregas/'+n);
     const plans=pList_('citas',['autor']),photos=pAlbum_(),devices={};
@@ -126,10 +127,10 @@ function revisarAvisos(){
       if(snapshot.daily[key]===day)return;
       snapshot.daily[key]=day;add(n,id,title,body,section,id+'-'+day);
     }
-    if(turn&&turn!==before.turn)for(const n of P_NOMBRES)add(n,'D1','💌 Una nueva preguntita','Hay una nueva pregunta para ti, '+you(n)+'.','diario');
+    if(diaryToday&&turn&&turn!==before.turn)for(const n of P_NOMBRES)add(n,'D1','💌 Una nueva preguntita','Hay una nueva pregunta para ti, '+you(n)+'.','diario');
     if(turn){
       for(const n of P_NOMBRES){
-        if(answered[other(n)] && (turn!==before.turn||!before.answered[other(n)]))
+        if(diaryToday&&answered[other(n)] && (turn!==before.turn||!before.answered[other(n)]))
           add(n,'D2','🌸 Un sobrecito te espera','Tu '+partner(n)+' ya cerró su sobre.','diario');
       }
       if(answered.Marcos&&answered.Fany&&(turn!==before.turn||!before.answered.Marcos||!before.answered.Fany))
@@ -183,7 +184,7 @@ function revisarAvisos(){
         daily(n,'E3','☀️ Buenos días, '+you(n),'Que tengas un día precioso. ♡');
       if(pDue_(pSchedule_(day,n,'E4',1380,20,3,4),minute))
         daily(n,'E4','🌙 A mimir, '+you(n),'Que descanses bonito. ♡');
-      if(turn&&!answered[n]&&pDue_(pSchedule_(day,n,'D4',1140,20,3,4),minute))
+      if((!diaryToday||!answered[n])&&pDue_(pSchedule_(day,n,'D4',1140,20,3,4),minute))
         daily(n,'D4','🌸 Tu preguntita te espera','Cuando tengas un ratito, '+you(n)+'.','diario');
       if(date===1&&months>0&&clock>='13:30'&&clock<'15:00'){
         if(month===6)daily(n,'E2','❤️ Feliz aniversario','Otro año escribiendo su historia juntos.');
