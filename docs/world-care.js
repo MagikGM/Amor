@@ -12,7 +12,7 @@ export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export function value(p,k,now=Date.now()){
  if(!p)return 100;
  const remaining=k==='sleep'&&p.sleepAt?Math.max(0,p.sleep-p.sleepAt)+Math.max(0,now-p.sleepAt)*3:p[k]-now;
- return clamp(Math.round(100*remaining/capacity[k]),0,100);
+ return clamp(Math.round(100*remaining/capacity[k]),0,k==='clean'&&p.poopDue>0&&p.poopDue<=now?70:100);
 }
 export function boost(p,k,percent,now){return Math.min(now+capacity[k],Math.max(now,p[k])+capacity[k]*percent/100);}
 export function initialCare(now=Date.now()){return {food:now+capacity.food*3/4,water:now+capacity.water*3/4,fun:now+capacity.fun*3/4,clean:now+capacity.clean*3/4,sleep:now+capacity.sleep*3/4,sleepAt:0,bed:'',stock:Object.fromEntries(supplies.map(i=>[i[0],i[0]==='basic'||i[0]==='water'?3:0])),clock:now,action:'start',item:'',at:serverTimestamp()};}
@@ -36,7 +36,7 @@ export async function careAction(db,kind,item='',zone='casa'){
   }else if(kind==='scoop'){
    if(!needsScoop(p,now)||p.poopZone!==zone)throw Error('No hay nada que recoger aquí.');next.poopDue=0;next.poopZone='';next.clean=boost(p,'clean',10,now);count=true;
   }else if(kind==='bath'){
-   if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',40,now);count=true;
+   if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(needsScoop(p,now))throw Error('Primero recojamos sus necesidades.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',40,now);count=true;
   }else if(kind==='sleep'){
    if(p.sleepAt)throw Error('Ya está dormidito.');
    const bed=await tx.get(doc(db,'mundoObjetos',item));if(!bed.exists()||!w.owned.includes(item)||!(/^(cama|obj_bed_[a-z]+)(~([2-9]|1[0-9]|20))?$/.test(item)))throw Error('Necesitamos colocar una cama.');
