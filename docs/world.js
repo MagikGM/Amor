@@ -4,7 +4,7 @@ import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,
 import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.0';
 import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.0';
 import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.0';
-import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season} from './world-life.js?v=3.3.0';
+import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound} from './world-life.js?v=3.3.0';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -101,7 +101,7 @@ export function openWorld(root,name){
  let rewardTab='all',rewardInfo={},tab='home',zone='casa',selection='',draft=null,busy=false,msg='',filter='object',shopFamily='',shopRoom='',visible=48,invFilter='object',invVisible=30,resetAvailable=false,resetting=false,wearType='costume',dragging=false,petMood='',petSpot=null,moodTimer=0,toastTimer=0,coin='gold',sound=true,audio=null,lastSheet='',foodDrag=null,lastView='',lastZone='',chipOffsets=new Map();
  try{coin=localStorage.getItem('pollitos.world.coin.'+name)||'gold';sound=localStorage.getItem('pollitos.world.sound.'+name)!=='off';}catch{}
  const valid=()=>active&&getAuth().currentUser?.uid===uid;
- const stops=[];let life=null,lifeReady=false,lifeTab='garden',notes={},walkSpot={x:50,y:66};
+ const stops=[];let life=null,lifeReady=false,lifeTab='garden',notes={},coop={},walkSpot={x:50,y:66};
  const status=el('p','','worldToast');status.setAttribute('role','status');status.hidden=true;
  function say(s){msg=s;status.textContent=s;status.hidden=!s;clearTimeout(toastTimer);if(s&&s!=='Guardando…')toastTimer=setTimeout(()=>{msg='';status.textContent='';status.hidden=true;},4500);}
  function chooseTab(t){if(draft&&!confirm('¿Descartar la posición sin guardar?'))return;selection='';draft=null;tab=t;draw();}
@@ -109,7 +109,7 @@ export function openWorld(root,name){
  async function action(fn,success,after=null){if(!valid()||busy)return false;busy=true;say('Guardando…');draw();try{await fn();if(valid()){after?.();say(success);}return true;}catch(e){if(valid())say(e.code==='permission-denied'?'No se pudo guardar. Revisa las reglas de Firebase o el tiempo de espera.':e.message||'No se pudo guardar.');return false;}finally{busy=false;draw();}}
  function openLife(t='garden'){lifeTab=t;chooseTab('life');}
  function doLife(kind,item=''){action(()=>lifeAction(db,name,kind,item),kind==='harvest'?'¡Cosecha lista!':kind==='cook'?'Guardado en la despensa':kind==='duo'?'¡Reto juntos! +$50':'Actividad guardada');}
- function showLife(body){const records=[...arcadeIds.filter(id=>endlessIds.includes(id))].map(id=>[arcadeInfo[id][0],['Tú '+(w.arcadeBest?.[uid]?.[id]||0),'Pareja '+Math.max(0,...Object.entries(w.arcadeBest||{}).filter(([k])=>k!==uid).map(([,v])=>v[id]||0))]]);renderLife(body,{p:life,w,name,tab:lifeTab,change:t=>{lifeTab=t;draw();},act:doLife,notes,saveNote:text=>action(()=>setDoc(doc(db,'mundoDetalles',name),{text,at:stamp()}),'Detalle enviado ♡'),busy,ready:lifeReady,records});}
+ function showLife(body){const records=[...arcadeIds.filter(id=>endlessIds.includes(id))].map(id=>[arcadeInfo[id][0],['Tú '+(w.arcadeBest?.[uid]?.[id]||0),'Pareja '+Math.max(0,...Object.entries(w.arcadeBest||{}).filter(([k])=>k!==uid).map(([,v])=>v[id]||0))]]);renderLife(body,{p:life,w,name,tab:lifeTab,change:t=>{lifeTab=t;draw();},act:doLife,notes,saveNote:text=>action(()=>setDoc(doc(db,'mundoDetalles',name),{text,at:stamp()}),'Detalle enviado ♡'),busy,ready:lifeReady,records,coop,playCoop:(round,score)=>action(()=>coopTap(db,name,round,score),'♡')});}
  function transact(fn){return runTransaction(db,async tx=>{const snap=await tx.get(wallet);if(!snap.exists())throw Error('Primero abramos nuestro mundito.');const old=snap.data();tx.update(wallet,fn(old));});}
  function create(){action(()=>runTransaction(db,async tx=>{if(!(await tx.get(wallet)).exists())tx.set(wallet,initial());}),'¡Bienvenidos a nuestro mundito!');}
  function ensurePet(){if(!valid()||resetting||!w||!petLoaded||pet||petCreating||petError)return;petCreating=true;runTransaction(db,async tx=>{const s=await tx.get(petRef);if(!s.exists())tx.set(petRef,petInitial());}).catch(()=>{petError=true;say('No se pudo preparar el gato. Publica las nuevas reglas de Firebase.');draw();}).finally(()=>{petCreating=false;});}
@@ -249,7 +249,7 @@ export function openWorld(root,name){
    if(obj.size+hab.size>450)throw Error('Hay demasiados objetos para un reinicio único. Usa la consola de Firebase.');
    const batch=writeBatch(db);batch.set(doc(db,'mundo','reinicio'),{at:stamp()});
    for(const d of [...obj.docs,...hab.docs])batch.delete(d.ref);
-   batch.delete(wallet);batch.delete(petRef);batch.delete(careRef(db));batch.delete(lifeRef(db));for(const n of ['Marcos','Fany'])batch.delete(doc(db,'mundoDetalles',n));
+   batch.delete(wallet);batch.delete(petRef);batch.delete(careRef(db));batch.delete(lifeRef(db));for(const n of ['Marcos','Fany']){batch.delete(doc(db,'mundoDetalles',n));batch.delete(doc(db,'mundoCoop',n));}
    for(const type of ['probable','prefieres'])batch.delete(doc(db,'juegos',type));
    await batch.commit();
   },'Mundo reiniciado',()=>{resetAvailable=false;});
@@ -330,6 +330,7 @@ export function openWorld(root,name){
  for(const [n,assign] of [['mundoHabitaciones',v=>rooms=v],['mundoObjetos',v=>objects=v]])stops.push(onSnapshot(collection(db,n),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){assign(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw();}},()=>{}));
  stops.push(onSnapshot(lifeRef(db),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){lifeReady=true;life=s.data()||null;if(tab==='life')draw();}},()=>{if(valid()){lifeReady=true;say('Publica las reglas de actividades.');}}));
  for(const n of ['Marcos','Fany'])stops.push(onSnapshot(doc(db,'mundoDetalles',n),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){notes[n]=s.data()||null;if(tab==='life'&&lifeTab==='duo')draw();}},()=>{}));
+ for(const n of ['Marcos','Fany'])stops.push(onSnapshot(doc(db,'mundoCoop',n),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){coop[n]=s.data()||null;if(tab==='life'&&lifeTab==='duo')draw();}},()=>{}));
  const walkTimer=setInterval(()=>{if(!valid()||!w||busy||draft||petMood||careState?.sleepAt||tab!=='home'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const p=root.querySelector('.worldPet');if(!p)return;const targets=Object.entries(objects).filter(([id,pos])=>pos.zone===zone&&['sofa','armchair','rug','toy','tv','pillow'].includes(byId[id]?.shape));const spot=targets.length&&Math.random()<.6?targets[Math.floor(Math.random()*targets.length)][1]:{x:25+Math.random()*50,y:55+Math.random()*20};walkSpot={x:limit(spot.x,22,78),y:limit(spot.y-3,48,78)};p.classList.add('lifeWalking');p.style.left=walkSpot.x+'%';p.style.top=walkSpot.y+'%';setTimeout(()=>p.classList.remove('lifeWalking'),950);},6500);
  const timer=setInterval(()=>{if(valid()&&!busy&&!draft&&!['shop','decor','wardrobe'].includes(tab))draw();},30000);
  const rewardTimer=setInterval(()=>{if(!valid()||busy||draft)return;let expired=false;for(const t of root.querySelectorAll('[data-reward-until]')){const ms=Math.max(0,Number(t.dataset.rewardUntil)-Date.now());t.textContent=remaining(ms);if(!ms)expired=true;}for(const bar of root.querySelectorAll('[data-reward-clock]')){const total=Number(bar.dataset.duration),v=Math.max(0,Math.min(total,total-(Number(bar.dataset.rewardClock)-Date.now())));bar.firstElementChild.style.width=100*v/total+'%';bar.setAttribute('aria-valuenow',String(Math.round(v)));}if(expired)draw();},1000);
