@@ -191,11 +191,10 @@ service cloud.firestore {
       let k = d.get('progressGame','');
       let levels = o.get('levels',{});
       let n = levels.get(k,0)+1;
-      let last = o.get('progressAt',null);
       return d.diff(o).affectedKeys().hasOnly(['balance','games','levels','progressGame','progressAt'])
         && progressGame(k) && n <= 1000000 && d.get('levels',{}) is map
         && d.levels.diff(levels).affectedKeys().hasOnly([k]) && d.levels[k] == n
-        && d.progressAt == request.time && (last == null || request.time >= last + duration.value(10,'s'))
+        && d.progressAt == request.time
         && d.games == o.games+1 && d.balance == o.balance+progressPrize(n);
     }
     match /mundo/cuidados {
