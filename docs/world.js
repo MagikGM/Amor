@@ -1,9 +1,9 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals} from './world-catalog.js?v=3.1.0';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=3.1.0';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop} from './world-care.js?v=3.1.0';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.1.0';
+import {catalog,byId,home,awards,meals} from './world-catalog.js?v=3.1.1';
+import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.1.1';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop} from './world-care.js?v=3.1.1';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.1.1';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -14,7 +14,7 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-import {arcadeInfo,arcadeIds,endlessIds,endlessPrize} from './arcade-games.js?v=3.1.0';
+import {arcadeInfo,arcadeIds,endlessIds,endlessPrize} from './arcade-games.js?v=3.1.1';
 const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds.filter(id=>!endlessIds.includes(id))];
 export const prizeFor=(n,id)=>id==='volley'?20+8*n:5+2*n;
 export async function claimEndless(id,score,run){
@@ -135,7 +135,7 @@ export function openWorld(root,name){
   const scene=el('div',null,'worldScene');scene.setAttribute('aria-label',z.name);scene.style.setProperty('--wall',byId[room.wall]?.color||z.color);scene.style.setProperty('--floor',byId[room.floor]?.color||(z.shape==='yard'?'#abc68d':'#d8b89c'));scene.style.setProperty('--roof',byId[room.roof]?.color||'#f7e7ce');
   scene.dataset.wallPattern=byId[room.wall]?.pattern||'plain';scene.dataset.floorPattern=byId[room.floor]?.pattern||'plain';scene.dataset.roofPattern=byId[room.roof]?.pattern||'plain';for(const type of ['wall','floor','roof']){const image=motif(byId[room[type]]?.pattern);if(image)scene.style.setProperty('--'+type+'-motif',image);}
   if(z.shape==='yard')scene.classList.add('worldOutdoor');
-  const roof=el('div',null,'worldRoof'),floor=el('div',null,'worldFloor');scene.append(roof,floor);
+  const roof=el('div',null,'worldRoof'),floor=el('div',null,'worldFloor');const wallItem=byId[room.wall],floorItem=byId[room.floor],roofItem=byId[room.roof];for(const [surface,item] of [[roof,roofItem],[floor,floorItem]])if(item){surface.dataset.material=materialTier(item);surface.innerHTML=roomFinish(item);}if(wallItem){const finish=el('div',null,'worldWallFinish');finish.dataset.material=materialTier(wallItem);finish.innerHTML=roomFinish(wallItem);scene.append(finish);}scene.append(roof,floor);
   const base=el('div',null,'worldScenery');base.dataset.zone=zone;base.innerHTML=z.shape==='yard'?'<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g opacity=".65"><path d="M0 160Q60 65 140 160Q240 65 400 150V230H0Z" fill="#b9d5ad"/><path d="M0 176Q75 122 150 177Q260 109 400 170V230H0Z" fill="#8fb58b"/><circle cx="322" cy="50" r="26" fill="#f4d78b"/><path d="M36 60q-6-15 10-17 9-15 23-4 19-3 20 14 11 13-5 17H48Q34 69 36 60Z" fill="#fff8e9"/></g></svg>':'<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="#b09782" stroke-width="2.2" stroke-linejoin="round"><rect x="128" y="25" width="144" height="116" rx="8" fill="#fff5dd"/><rect x="137" y="34" width="126" height="98" rx="4" fill="#c8e2e8"/><path d="M138 102Q177 58 215 111Q240 81 262 109V132H138Z" fill="#a9c69b" stroke="none"/><path d="M200 35V131M138 83H262" stroke="#fff7e5" stroke-width="5"/><path d="M115 23H285" stroke="#9b826e" stroke-width="5" stroke-linecap="round"/><path d="M122 28H149Q156 78 129 128L111 123Q130 80 122 28M278 28H251Q244 78 271 128L289 123Q270 80 278 28" fill="#b9cda4"/><path d="M110 91l23 6m157-6-23 6" fill="none" stroke="#8da77d" stroke-width="5"/></g></svg>';scene.append(base);
   const rug=el('div',null,'worldBaseRug');scene.append(rug);
   const p=button(null,tapCat,'worldPet');p.setAttribute('aria-label',careState?.petName||'Nuestro gato');const outfit=byId[pet?.outfit],acc=byId[pet?.accessory],lowest=Math.min(...needs.map(needValue));const sleeping=!!careState?.sleepAt,bedPos=sleeping?objects[careState.bed]:null,displayMood=sleeping?'sleep':petMood;p.innerHTML=catArt(outfit,acc,displayMood||(lowest<22?'sad':'happy'));p.dataset.mood=displayMood;p.dataset.growth=levelFor(w)>=15?'adult':levelFor(w)>=5?'young':'baby';p.style.zIndex='73';if(sleeping&&bedPos?.zone===zone){p.style.left=bedPos.x+'%';p.style.top=limit(bedPos.y-7,25,80)+'%';}else if(petSpot){p.style.left=petSpot.x+'%';p.style.top=petSpot.y+'%';}scene.append(p);
@@ -145,7 +145,7 @@ export function openWorld(root,name){
   if(Object.entries(objects).some(([id,pos])=>id==='aurora'&&pos.zone===zone)){const glow=el('div',null,'worldAuroraSky');scene.prepend(glow);}
   const placed=Object.entries(objects).filter(([id,pos])=>owned(w,id)&&pos.zone===zone&&id!==draft?.id);
   if(draft)placed.push([draft.id,draft]);
-  for(const [id,pos] of placed){const item=byId[id];if(!isFurniture(item))continue;const moving=draft?.id===id;const b=button(null,()=>{if(draft)return;selection=id;tab='home';draw();},'worldProp');b.dataset.moving=String(moving);b.setAttribute('aria-label',item.name);b.title=item.name;b.innerHTML=itemArt(item,byId[pos.color]?.color);b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.style.zIndex=String(moving?95:2+pos.y);if(item.type==='luxury')b.classList.add('worldMagic');if(moving){
+  for(const [id,pos] of placed){const item=byId[id];if(!isFurniture(item))continue;const moving=draft?.id===id;const b=button(null,()=>{if(draft)return;selection=id;tab='home';draw();},'worldProp');b.dataset.moving=String(moving);b.setAttribute('aria-label',item.name);b.title=item.name;b.innerHTML=itemArt(item,byId[pos.color]?.color);b.dataset.material=materialTier(item);b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.style.zIndex=String(moving?95:2+pos.y);if(item.type==='luxury')b.classList.add('worldMagic');if(moving){
     b.onpointerdown=e=>{if(busy||e.button!==0)return;dragging=true;b.setPointerCapture?.(e.pointerId);e.preventDefault();const locate=ev=>{const r=scene.getBoundingClientRect();moveTo(100*(ev.clientX-r.left)/r.width,100*(ev.clientY-r.top)/r.height);};b.onpointermove=locate;b.onpointerup=ev=>{locate(ev);dragging=false;b.onpointermove=b.onpointerup=b.onpointercancel=null;};b.onpointercancel=()=>{dragging=false;b.onpointermove=b.onpointerup=b.onpointercancel=null;};};
    }
    b.addEventListener('click',e=>e.stopPropagation());scene.append(b);
@@ -179,10 +179,10 @@ export function openWorld(root,name){
  }
  function searchBox(value,placeholder,change){const input=el('input');input.type='search';input.placeholder=placeholder;input.value=value;input.setAttribute('aria-label',placeholder);input.oninput=()=>change(input.value);return input;}
  function chips(items,current,change){const row=el('div',null,'worldChips'),key=tab+':'+items.map(x=>x[0]).join('|');row.dataset.chipKey=key;for(const [id,title] of items){const b=button(title,()=>{chipOffsets.set(key,row.scrollLeft);change(id);});b.dataset.category=id;b.setAttribute('aria-pressed',String(current===id));row.append(b);}row.addEventListener('scroll',()=>{if(row.isConnected)chipOffsets.set(key,row.scrollLeft);},{passive:true});return row;}
- function collectionTile(title,items,fn){const b=button(null,fn,'worldCollectionTile'),pic=el('span',null,'worldCollectionArt');pic.innerHTML=itemArt(items[0]);b.append(pic,el('strong',title),el('small',items.length+' opciones'));return b;}
+ function collectionTile(title,items,fn){const b=button(null,fn,'worldCollectionTile'),pic=el('span',null,'worldCollectionArt');const preview=items.find(i=>materialTier(i)==='cosmic')||items.find(i=>materialTier(i)==='gold')||items[0];pic.innerHTML=itemArt(preview);b.dataset.material=materialTier(preview);b.append(pic,el('strong',title),el('small',items.length+' opciones'));return b;}
  function shopGroups(rows,key){const groups=new Map();for(const i of rows){const k=i[key];if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);}return groups;}
  function enterShop(type,family=''){filter=type;shopFamily=family;visible=48;draw();}
- function itemCard(i,fn,label,disabled=false){const card=el('article',null,'worldItem'),pic=el('div',null,'worldItemArt');pic.innerHTML=itemArt(i);card.append(pic,el('strong',i.name));if(label==='Comprar'||label==='Ahorrar'||label==='Otra unidad'){card.append(iconMoney(i.price));}if(i.id==='aurora'||i.id==='arbol')card.append(el('small',i.id==='aurora'?'Aurora y +$200 por regalo':'+$40 por regalo'));const b=button(label,fn,label==='Ahorrar'?'secondary':'primary');b.disabled=disabled;card.append(b);return card;}
+ function itemCard(i,fn,label,disabled=false){const card=el('article',null,'worldItem'),pic=el('div',null,'worldItemArt');const tier=materialTier(i);card.dataset.material=tier;pic.innerHTML=itemArt(i);card.append(pic,el('strong',i.name));if(label==='Comprar'||label==='Ahorrar'||label==='Otra unidad'){card.append(iconMoney(i.price));}if(i.id==='aurora'||i.id==='arbol')card.append(el('small',i.id==='aurora'?'Aurora y +$200 por regalo':'+$40 por regalo'));const b=button(label,fn,label==='Ahorrar'?'secondary':'primary');b.disabled=disabled;card.append(b);return card;}
  function showShop(body){
   body.append(chips(Object.entries(categoryLabels),filter,id=>enterShop(id)));
   const result=el('div',null,'worldResults');body.append(result);
