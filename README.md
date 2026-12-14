@@ -148,3 +148,6 @@ Sin intervalo mínimo entre cobros de minijuegos progresivos. Se mantienen la tr
 
 ### 2.9.5
 El reinicio único de prueba también elimina los documentos de control `juegos/probable` y `juegos/prefieres` dentro del mismo lote. Ambos vuelven a la primera ronda al empezar; las respuestas históricas de las rondas abandonadas permanecen en Firestore pero no se muestran ni se reutilizan (las nuevas rondas tienen IDs nuevos). Los seis minijuegos ya se reinician al borrar la cartera y sus niveles. El diario, dibujos, álbum y citas se conservan. El marcador sigue limitando el reinicio a una única vez por Marcos. Publicar reglas completas antes de usarlo.
+
+### 2.9.6
+Los seis minijuegos siguen el nivel actual sin selector ni modo práctica. Controles SVG de jugar, reiniciar partida y volver al mundo, vista previa ilustrada y HUD compacto. Ciclo compartido de siete días desde el primer cobro de la tanda; para carteras anteriores, se toma el último cobro previo como inicio de la primera tanda. Al vencer, todos los niveles efectivos vuelven a 1; el primer cobro de la nueva tanda guarda el nuevo ciclo. No se reinicia dinero, experiencia acumulada, cuidados, logros ni juegos de pareja. Se conservan cobro automático, animación y avance. Publicar reglas actualizadas.
