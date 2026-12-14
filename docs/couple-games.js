@@ -70,6 +70,27 @@ export function openGames(root,name,entry=null){
  if(entry==='galeria')note('gallery');else if(entry==='nota')note();else if(miniIds.includes(entry))open(entry);else menu();return ()=>{active=false;close();};
 }
 
+function endlessGame(host,id,parentValid){
+ const db=getFirestore(),uid=getAuth().currentUser?.uid,valid=()=>active&&parentValid();
+ let active=true,wallet=null,ready=false,playing=false,paying=false,pending=null,arcadeStop=null,run=null,points=0,earned=0,fxTimer=0,tipTimer=0;
+ const panel=$el('article',null,'gamePanel miniPanel illustratedMini cleanMini endlessMini'),top=$el('div',null,'endlessTop'),score=$el('strong','0','endlessScore'),cash=$el('strong','0','endlessCash'),flash=$el('span','','endlessFlash'),status=$el('p','','gameFeedback'),board=$el('div',null,'miniGrid progressiveGrid arcadeBoard'),row=$el('div',null,'miniControls');
+ const scoreBox=$el('div',null,'endlessStat'),moneyBox=$el('div',null,'endlessStat');scoreBox.append($el('span','★'),score);const coin=$el('span',null,'endlessCoin');coin.innerHTML=coinArt();moneyBox.append(coin,cash,flash);top.append(scoreBox,moneyBox);
+ const preview=$el('div',null,'miniIntro'),pic=$el('div',null,'miniPreview'),icon=$el('div',null,'miniPreviewIcon');pic.innerHTML=catArt({shape:'avocado',color:'#8eae70'});icon.innerHTML=arcadeIcon(id);preview.append(pic,icon);board.hidden=true;
+ const iconSvg=kind=>'<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#654b4b" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">'+(kind==='play'?'<path d="M15 8L32 20 15 32Z" fill="#fff8e7"/>':kind==='stop'?'<rect x="10" y="10" width="20" height="20" rx="4" fill="#fff8e7"/>':'<path d="M5 19 20 6l15 13M10 17v17h20V17M17 34V24h6v10"/>')+'</g></svg>';
+ const play=btn(null,'miniControl miniPlay',()=>playing?arcadeStop?.finish?.():start()),home=$el('button',null,'miniControl miniHome'),retry=btn('Reintentar cobro','primary',()=>save());
+ home.type='button';home.dataset.go='mundo';home.innerHTML=iconSvg('home');home.setAttribute('aria-label','Nuestro mundito');home.title='Nuestro mundito';retry.hidden=true;row.append(home,play,retry);panel.append(top,preview,status,board,row);host.append(panel);
+ function mode(kind,label){play.innerHTML=iconSvg(kind);play.title=label;play.setAttribute('aria-label',label);}
+ mode('play','Jugar');play.disabled=true;
+ function display(n,animate=true){const amount=endlessPrize(id,n),delta=amount-earned;points=n;earned=amount;score.textContent=String(n);cash.textContent=String(amount);if(delta>0&&animate){flash.textContent='+'+delta;flash.classList.remove('coinTick');void flash.offsetWidth;flash.classList.add('coinTick');clearTimeout(fxTimer);fxTimer=setTimeout(()=>{flash.textContent='';flash.classList.remove('coinTick');},650);}}
+ function start(){if(!valid()||!ready||playing||paying||pending||!wallet)return;arcadeStop?.();clearTimeout(tipTimer);run={seq:(wallet.arcadeRuns?.[uid]?.seq||0)+1,id:globalThis.crypto?.randomUUID?.()||Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('')};playing=true;earned=0;display(0,false);preview.hidden=true;board.hidden=false;retry.hidden=true;status.textContent='';mode('stop','Terminar y cobrar');home.disabled=true;
+  arcadeStop=startArcade({id,level:1,board,progress:()=>{},win:()=>{},lose:()=>{},status,onScore:display,onEnd:end});const tip=$el('small',arcadeInfo[id][1],'arcadeTip');board.append(tip);tipTimer=setTimeout(()=>tip.remove(),2400);
+ }
+ function end(n){if(!valid()||!playing)return;playing=false;arcadeStop=null;display(n,false);mode('play','Otra partida');play.disabled=true;if(!n){status.textContent='Inténtalo de nuevo';play.disabled=!ready;home.disabled=false;return;}pending={n,run};save();}
+ async function save(){if(!valid()||!pending||paying)return;paying=true;retry.hidden=true;play.disabled=true;status.textContent='Guardando…';try{const amount=await claimEndless(id,pending.n,pending.run);if(!valid())return;pending=null;status.textContent='✓ +'+amount;moneyBox.classList.add('endlessPaid');clearTimeout(fxTimer);fxTimer=setTimeout(()=>moneyBox.classList.remove('endlessPaid'),650);}catch(e){if(valid()){status.textContent=e.message||'No se pudo cobrar';retry.hidden=false;}}finally{paying=false;if(valid()){play.disabled=!ready||!!pending;home.disabled=!!pending;}}}
+ const stop=onSnapshot(doc(db,'mundo','cartera'),{includeMetadataChanges:true},snap=>{if(!valid()||!fresh(snap))return;wallet=snap.data()||null;ready=!!wallet;if(!playing&&!pending&&!paying){play.disabled=!ready;if(!ready)status.textContent='Abre nuestro mundo';}},()=>{if(valid()){ready=false;if(!playing)play.disabled=true;}});
+ return()=>{active=false;arcadeStop?.();stop();clearTimeout(fxTimer);clearTimeout(tipTimer);};
+}
+
 function progressGame(host,id,parentValid){
  let active=true,level=1,ready=false,busy=false,won=false,locked=false,token=0,timers=[],interval=null,score=0,deadline=0,wallet=null,walletLoaded=false,goal=1,advancing=false,autoBlocked=false,playing=false,roundAnchor=null,awaitNext=null,arcadeStop=null;
  const valid=()=>active&&parentValid(),panel=$el('article',null,'gamePanel miniPanel'),heading=$el('h3','Cargando nuestro progreso…'),status=$el('p','','gameFeedback'),board=$el('div',null,'miniGrid progressiveGrid'),row=$el('div',null,'group');
