@@ -597,3 +597,20 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 .worldFoodBored{background:#f5e8df!important;border-color:#cdb0a2!important}.foodVariety{color:#a35d52;font-size:11px}
 .arcadeBoard>svg{width:min(100%,48dvh);align-self:center}
 @media(prefers-reduced-motion:reduce){.worldPoop{animation:none}}
+
+/* 3.1.0: HUD estable, incluso cuando un mensaje está vacío */
+.cleanMini .gameFeedback,.cleanMini .gameFeedback:empty{display:block;box-sizing:border-box;height:34px;min-height:34px;max-height:34px;line-height:17px;overflow:hidden;margin:4px 0;text-align:center;font-variant-numeric:tabular-nums}
+.cleanMini,.cleanMini .progressiveGrid{overflow-anchor:none}
+.cleanMini .progressiveGrid[data-game="puzzle"]{grid-auto-rows:minmax(0,1fr);aspect-ratio:1;overflow-anchor:none}
+.cleanMini .progressiveGrid[data-game="puzzle"] .miniCell{touch-action:manipulation}
+.harvestTarget{height:43px;display:flex;align-items:center;justify-content:center;gap:6px;color:#735d4b;font-size:12px;font-weight:bold}
+.harvestTarget[hidden]{display:none}.harvestTarget svg{width:40px;height:40px}
+.endlessMini .arcadeBoard[hidden]{display:none}
+.endlessTop{display:flex;justify-content:space-between;gap:10px;margin:4px 0 8px}
+.endlessStat{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:40px;background:#fff8e5;border:1px solid #d7bc94;border-radius:16px;color:#70583f;font-size:19px;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 #d3c3a360}
+.endlessStat>span:first-child{color:#d8ad56}.endlessCoin{display:block;width:29px;height:29px}.endlessCoin svg{width:100%;height:100%}
+.endlessFlash{position:absolute;right:5px;top:1px;font-size:12px;color:#6b9250;pointer-events:none;opacity:0}
+.coinTick{animation:coin-tick .62s ease-out}.endlessPaid{animation:paid-glow .6s ease-out}
+@keyframes coin-tick{0%{opacity:1;transform:translateY(3px)}60%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
+@keyframes paid-glow{50%{background:#dbecc4;box-shadow:0 0 0 4px #c6dfa455}}
+@media(prefers-reduced-motion:reduce){.coinTick,.endlessPaid{animation:none!important}}
