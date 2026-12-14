@@ -24,7 +24,7 @@
     for(let i=0;i<3;i++)if(left[i]!==right[i])return Math.sign(left[i]-right[i]);
     return 0;
   }
-  let registration=null,lastCheck=0,inFlight=null,manual=false,available=null,announced=null;
+  let registration=null,lastCheck=0,inFlight=null,manual=false,available=null,announced=null,nativePending=null,nativeAnnounced=null;
   const say=message=>{
     if(typeof window.notice==='function')window.notice(message);
     else document.getElementById('notice').textContent=message;
@@ -67,22 +67,26 @@
     return inFlight;
   }
   async function announce(version){
-    if(announced===version)return;
-    announced=version;
-    say('♡ ¡Hay una nueva actualización de Pollitos! Versión '+version+'. Abre el menú para actualizar.');
+    if(announced!==version){
+      announced=version;
+      say('♡ ¡Hay una nueva actualización de Pollitos! Versión '+version+'. Abre el menú para actualizar.');
+    }
     // Una notificación del teléfono por versión, sin solicitar permisos inesperadamente.
+    if(!registration?.active||!('Notification' in window)||Notification.permission!=='granted'||nativePending===version||nativeAnnounced===version)return;
+    nativePending=version;
     try{
-      if(!registration||!registration.active||!('Notification' in window)||Notification.permission!=='granted')return;
       const key='pollitos.updateNotified';
-      try{const last=localStorage.getItem(key);if(validVersion(last)&&compare(last,version)>=0)return;}catch{}
+      try{const last=localStorage.getItem(key);if(validVersion(last)&&compare(last,version)>=0){nativeAnnounced=version;return;}}catch{}
       await registration.showNotification('¡Pollitos tiene una actualización! ♡',{
         body:'La versión '+version+' ya está disponible. Abre Pollitos para actualizar.',
         icon:new URL('icons/pollitos-192.png',root).href,
         tag:'pollitos-app-update-'+version,
         data:{pollitosAppUpdate:true,url:root.href}
       });
+      nativeAnnounced=version;
       try{localStorage.setItem(key,version);}catch{}
     }catch(error){console.warn('Pollitos: no se pudo mostrar el aviso del teléfono.',error);}
+    finally{if(nativePending===version)nativePending=null;}
   }
   async function checkUpdate(){
     if(document.hidden||manual||Date.now()-lastCheck<60000)return;
@@ -125,7 +129,7 @@
   // funciona sin él. Nunca se recarga automáticamente mientras alguien escribe o juega.
   if(location.protocol==='https:' && location.hostname==='magikgm.github.io' && 'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
-      .then(r=>{registration=r;checkUpdate();})
+      .then(r=>{registration=r;if(available)announce(available);checkUpdate();})
       .catch(error=>console.warn('Pollitos: no se pudo activar el servicio de la app.',error));
   }
   window.addEventListener('pageshow',checkUpdate);
