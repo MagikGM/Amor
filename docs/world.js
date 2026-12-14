@@ -1,9 +1,9 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.3';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.3';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.3';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.3';
+import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.4';
+import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.4';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.4';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.4';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -25,7 +25,6 @@ export async function claimWorldMini(type,level){
   if(!snap.exists())throw Error('Primero abramos nuestro mundito.');
   const w=snap.data(),next=(w.levels?.[type]||0)+1;
   if(level!==next)throw Error('Este nivel ya se cobró. Abre el siguiente.');
-  if(!cooldown(w.progressAt,10/3600))throw Error('Espera unos segundos antes de cobrar.');
   tx.update(wallet,{balance:w.balance+prizeFor(next),games:w.games+1,levels:{...(w.levels||{}),[type]:next},progressGame:type,progressAt:stamp()});
   if(cs.exists())tx.update(cr,funUpdate(cs.data(),8));return prizeFor(next);
  });
