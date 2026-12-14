@@ -9,9 +9,11 @@ export const supplyById=Object.fromEntries(supplies.map(i=>[i[0],i]));
 export const careRef=db=>doc(db,'mundo','cuidados');
 const walletRef=db=>doc(db,'mundo','cartera');
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+export const sleepRate=id=>/_cosmic(?:~\d+)?$/.test(id)?6:/_(gold|crystal)(?:~\d+)?$/.test(id)?5:/_(ocean|forest|noir)(?:~\d+)?$/.test(id)?4:3;
+export const bathPercent=id=>/_cosmic(?:~\d+)?$/.test(id)?80:/_(gold|crystal)(?:~\d+)?$/.test(id)?65:/_(ocean|forest|noir)(?:~\d+)?$/.test(id)?50:40;
 export function value(p,k,now=Date.now()){
  if(!p)return 100;
- const remaining=k==='sleep'&&p.sleepAt?Math.max(0,p.sleep-p.sleepAt)+Math.max(0,now-p.sleepAt)*3:p[k]-now;
+ const remaining=k==='sleep'&&p.sleepAt?Math.max(0,p.sleep-p.sleepAt)+Math.max(0,now-p.sleepAt)*sleepRate(p.bed):p[k]-now;
  return clamp(Math.round(100*remaining/capacity[k]),0,k==='clean'&&p.poopDue>0&&p.poopDue<=now?70:100);
 }
 export function boost(p,k,percent,now){return Math.min(now+capacity[k],Math.max(now,p[k])+capacity[k]*percent/100);}
@@ -36,14 +38,18 @@ export async function careAction(db,kind,item='',zone='casa'){
   }else if(kind==='scoop'){
    if(!needsScoop(p,now)||p.poopZone!==zone)throw Error('No hay nada que recoger aquí.');next.poopDue=0;next.poopZone='';next.clean=boost(p,'clean',10,now);count=true;
   }else if(kind==='bath'){
-   const bath=await tx.get(doc(db,'mundoObjetos',item));if(!bath.exists()||bath.data().zone!==zone||!w.owned.includes(item)||!/^obj_bath_[a-z]+(~([2-9]|1[0-9]|20))?$/.test(item))throw Error('Necesitamos una bañera colocada en esta habitación.');if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(needsScoop(p,now))throw Error('Primero recojamos sus necesidades.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',40,now);count=true;
+   const bath=await tx.get(doc(db,'mundoObjetos',item));if(!bath.exists()||bath.data().zone!==zone||!w.owned.includes(item)||!/^obj_bath_[a-z]+(~([2-9]|1[0-9]|20))?$/.test(item))throw Error('Necesitamos una bañera colocada en esta habitación.');if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(needsScoop(p,now))throw Error('Primero recojamos sus necesidades.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',bathPercent(item),now);count=true;
+  }else if(kind==='furniture'){
+   const obj=await tx.get(doc(db,'mundoObjetos',item));if(!obj.exists()||obj.data().zone!==zone||!w.owned.includes(item)||!(/^(obj_(tv|radio|record|piano|toy|swing|trampoline|slide)_[a-z]+|piano|columpio|trampolin)(~([2-9]|1[0-9]|20))?$/.test(item)))throw Error('Coloca un objeto de diversión.');
+   if(p.sleepAt||now-(p.lastFurniture||0)<1800000||value(p,'fun',now)>=100)throw Error('Descansa un poco antes de volver a usarlo.');
+   next.lastFurniture=now;next.fun=boost(p,'fun',15,now);count=true;
   }else if(kind==='sleep'){
    if(p.sleepAt)throw Error('Ya está dormidito.');
    const bed=await tx.get(doc(db,'mundoObjetos',item));if(!bed.exists()||!w.owned.includes(item)||!(/^(cama|obj_bed_[a-z]+)(~([2-9]|1[0-9]|20))?$/.test(item)))throw Error('Necesitamos colocar una cama.');
    next.sleepAt=now;next.bed=item;
   }else if(kind==='wake'){
    if(!p.sleepAt)throw Error('Ya está despierto.');
-   next.sleep=now+Math.min(capacity.sleep,Math.max(0,p.sleep-p.sleepAt)+Math.max(0,now-p.sleepAt)*3);
+   next.sleep=now+Math.min(capacity.sleep,Math.max(0,p.sleep-p.sleepAt)+Math.max(0,now-p.sleepAt)*sleepRate(p.bed));
    next.sleepAt=0;next.bed='';count=now-p.sleepAt>=15*60000;
   }else throw Error('Acción desconocida.');
   if(delta||count||kind==='buy')tx.update(wr,{balance:w.balance+delta,...(count?{careCount:w.careCount+1,lastCare:serverTimestamp(),careKind:kind}:{})});
