@@ -142,3 +142,6 @@ Premios con estados disponible/pendiente/cobrado, barras de objetivos, cuenta re
 
 ### 2.9.2
 La tienda agrupa los artículos por familia de mueble y accesorios con el número de variantes. Las barras de categorías conservan su desplazamiento y selección. Se mantiene el anclaje del gato y los muebles al pulsar; transiciones de habitación y contenido, ilustraciones de frutas y celebración de monedas en minijuegos. Se cobra automáticamente un nivel nuevo cuando la cartera lo permite; se avanza después de confirmar el cobro. Se puede elegir cualquier nivel desbloqueado, y repetir los cobrados como práctica sin duplicar recompensas. No cambian las reglas, la economía ni el progreso.
+
+### 2.9.4
+Sin intervalo mínimo entre cobros de minijuegos progresivos. Se mantienen la transacción de cartera, la validación del siguiente nivel, el importe exacto y la prevención de cobros duplicados. El regalo y el reto conservan sus tiempos de espera. Publicar las reglas completas actualizadas; no se requiere cambiar Avisos.gs.
