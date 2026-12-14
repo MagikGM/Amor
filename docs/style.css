@@ -564,3 +564,5 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 @keyframes mini-win{0%{transform:scale(.6);opacity:0}65%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
 @keyframes coin-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1}70%{opacity:1;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(170deg)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 45px)) rotate(260deg) scale(.7)}}
 @media(prefers-reduced-motion:reduce){.worldCategoryEnter *,.worldZoneEnter *,.miniHero svg,.miniVictory,.miniVictoryCat,.miniVictory>strong,.miniFlyingCoin,.miniReveal svg{animation:none!important}.miniFlyingCoin{display:none}}
+
+.worldGame .worldPet:active svg{filter:brightness(1.035)}.illustratedMini .miniCell:not(:disabled):active svg{transform:scale(.94)}.worldCategoryEnter .worldResults .worldShop{animation:none}.worldCategoryEnter .worldResults .worldCollectionGrid{animation:none}
