@@ -192,10 +192,13 @@ service cloud.firestore {
     function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors']; }
     function progressWallet(o,d) {
       let k = d.get('progressGame','');
-      let levels = o.get('levels',{});
+      let anchor = o.get('levelCycle',o.get('progressAt',null));
+      let renewed = anchor == null || request.time >= anchor + duration.value(7,'d');
+      let levels = renewed ? {} : o.get('levels',{});
       let n = levels.get(k,0)+1;
-      return d.diff(o).affectedKeys().hasOnly(['balance','games','levels','progressGame','progressAt'])
+      return d.diff(o).affectedKeys().hasOnly(['balance','games','levels','progressGame','progressAt','levelCycle'])
         && progressGame(k) && n <= 1000000 && d.get('levels',{}) is map
+        && d.levelCycle == (renewed ? request.time : anchor)
         && d.levels.diff(levels).affectedKeys().hasOnly([k]) && d.levels[k] == n
         && d.progressAt == request.time
         && d.games == o.games+1 && d.balance == o.balance+progressPrize(n);
