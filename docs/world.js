@@ -1,8 +1,9 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.0';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.0';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.0';
+import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.1';
+import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.1';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.1';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.1';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -71,7 +72,7 @@ function foodArt(shape){const colors={food:'#c49462',fish:'#95c4d8',rice:'#fff9e
 export function openWorld(root,name){
  const db=getFirestore(),uid=getAuth().currentUser?.uid,wallet=ref(db),petRef=doc(db,'mundo','mascota');
  let active=true,w=null,pet=null,careState=null,careLoaded=false,careCreating=false,careFailed=false,rooms={},objects={},loaded=false,petLoaded=false,petCreating=false,petError=false,careTab='food';
- let tab='home',zone='casa',selection='',draft=null,busy=false,msg='',filter='all',query='',visible=48,invFilter='object',invVisible=30,resetAvailable=false,resetting=false,wearType='costume',dragging=false,petMood='',petSpot=null,moodTimer=0,toastTimer=0,coin='gold',sound=true,audio=null,lastSheet='',foodDrag=null;
+ let rewardTab='all',rewardInfo={},tab='home',zone='casa',selection='',draft=null,busy=false,msg='',filter='all',query='',visible=48,invFilter='object',invVisible=30,resetAvailable=false,resetting=false,wearType='costume',dragging=false,petMood='',petSpot=null,moodTimer=0,toastTimer=0,coin='gold',sound=true,audio=null,lastSheet='',foodDrag=null;
  try{coin=localStorage.getItem('pollitos.world.coin.'+name)||'gold';sound=localStorage.getItem('pollitos.world.sound.'+name)!=='off';}catch{}
  const valid=()=>active&&getAuth().currentUser?.uid===uid;
  const stops=[];
@@ -125,7 +126,7 @@ export function openWorld(root,name){
   const exit=iconButton('back','Inicio',()=>{},'worldBack',false);exit.dataset.go='inicio';exit.addEventListener('click',e=>{if(draft&&!confirm('¿Salir sin guardar la posición?')){e.preventDefault();e.stopPropagation();}});
   const walletButton=button(null,()=>{if(!draft){tab='money';draw();}},'worldBalance');walletButton.setAttribute('aria-label','Cartera '+money(w.balance));walletButton.append(iconMoney(w.balance));top.append(exit,walletButton);
   const zoneRow=el('div',null,'worldZoneHUD');const prev=button('‹',()=>changeZone(available[(available.findIndex(a=>a.id===zone)+available.length-1)%available.length].id),'worldZoneArrow'),next=button('›',()=>changeZone(available[(available.findIndex(a=>a.id===zone)+1)%available.length].id),'worldZoneArrow');prev.setAttribute('aria-label','Zona anterior');next.setAttribute('aria-label','Zona siguiente');prev.disabled=next.disabled=available.length<2;zoneRow.append(prev,el('strong',z.name),next);top.append(zoneRow);hud.append(top);hud.addEventListener('click',e=>{if(!e.target.closest('[data-go]'))e.stopPropagation();});scene.append(hud);showNeeds(scene);const lv=levelFor(w),xp=xpFor(w),level=button('Nv. '+lv,()=>{if(!draft){tab='earn';draw();}},'worldLevel');level.title='Experiencia '+xp+' / '+(lv*lv*XP_STEP);level.setAttribute('aria-label',level.title);level.addEventListener('click',e=>e.stopPropagation());scene.append(level);
-  const gift=iconButton('gift','Regalo',()=>{if(!draft){if(cooldown(w.lastDaily,20))collectDaily();else{tab='earn';draw();}}},'worldGift',false);gift.classList.toggle('worldGiftReady',cooldown(w.lastDaily,20));gift.addEventListener('click',e=>e.stopPropagation());scene.append(gift);
+  const gift=iconButton('gift',rewardTime(w.lastDaily,20)?'Regalo en '+remaining(rewardTime(w.lastDaily,20)):'Regalo disponible',()=>{if(!draft){if(cooldown(w.lastDaily,20))collectDaily();else{tab='earn';draw();}}},'worldGift',false);gift.classList.toggle('worldGiftReady',cooldown(w.lastDaily,20));if(!cooldown(w.lastDaily,20)){const t=el('small',remaining(rewardTime(w.lastDaily,20)),'rewardGiftTime');t.dataset.rewardUntil=String(w.lastDaily.toMillis()+20*3600000);gift.append(t);}gift.addEventListener('click',e=>e.stopPropagation());scene.append(gift);
   if(draft){
    const edit=el('div',null,'worldEditBar');edit.append(el('strong',byId[draft.id].name),button('Guardar',savePosition,'primary'),button('Cancelar',()=>{draft=null;selection='';draw();}));edit.addEventListener('click',e=>e.stopPropagation());scene.append(edit);
    const help=el('span','Arrastra o toca el lugar','worldMoveHint');scene.append(help);
@@ -192,34 +193,77 @@ export function openWorld(root,name){
   resetting=false;if(ok)globalThis.location.reload();
  }
  function showMoney(body){const row=el('div',null,'worldCoinPicker');for(const key of ['gold','pink','green']){const b=button(null,()=>{coin=key;try{localStorage.setItem('pollitos.world.coin.'+name,key);}catch{}draw();});b.innerHTML=coinArt(key);b.title=key==='gold'?'Dorada':key==='pink'?'Rosa':'Verde';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(coin===key));row.append(b);}body.append(row,button(sound?'Sonidito: activado':'Sonidito: apagado',()=>{sound=!sound;try{localStorage.setItem('pollitos.world.sound.'+name,sound?'on':'off');}catch{}draw();}),button('Ganar dinero',()=>chooseTab('earn'),'primary'));showEarn(body);if(name==='Marcos'&&resetAvailable){const details=el('details',null,'worldReset');details.append(el('summary','Herramientas de prueba'),el('p','Reinicio único, irreversible. Solo nuestro mundo.'),button('Reiniciar progreso de prueba',resetTestWorld,'secondary'));body.append(details);}}
- function showEarn(body){
-  const tasks=el('article',null,'panel');tasks.append(el('h3','Maneras de ganar dinero'),el('p','Nuestro dinero virtual. No lo perdemos si no entramos.','quiet'));
-  const d=button('Cobrar regalo · '+money(daily(w)),collectDaily,'primary');d.disabled=busy||!cooldown(w.lastDaily,20);tasks.append(d,el('p','Regalo disponible cada 20 horas. Los objetos exclusivos aumentan su importe.','quiet'));
-  for(const [key,label,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','juegos'],['prefieres','¿Qué prefieres?','juegos']]){const row=el('div',null,'worldTask');row.append(el('span',label+' · '+money(activities[key][3])));const b=button('Cobrar',()=>action(()=>claimWorldActivity(key),'¡Recompensa compartida!'));b.disabled=busy;const go=el('button','Ir ↗','secondary');go.type='button';go.dataset.go=section;row.append(b,go);tasks.append(row);}
-  tasks.append(el('p','Cobramos al avanzar a la siguiente ronda o pregunta, o desde aquí. Solo una vez entre los dos.','quiet'));body.append(tasks);
-  const mini=el('article',null,'panel');mini.append(el('h3','Nuestros minijuegos'));for(const [id,title] of [['memory','Memoria de frutas'],['harvest','Cosecha rápida'],['sequence','Secuencia de frutas'],['puzzle','Rompecabezas'],['math','Fruticuentas'],['colors','Ojo de gato']]){const n=(w.levels?.[id]||0)+1,row=el('div',null,'worldTask');row.append(el('span',title+' · Nv. '+n+' · '+money(prizeFor(n))));const go=button('Jugar ↗',()=>{});go.dataset.go='juegos';go.dataset.game=id;row.append(go);mini.append(row);}body.append(mini);
-  const challenge=el('article',null,'panel worldChallenge'),month=currentMonth(),theme=eventNames[month-1],g=Math.max(0,w.games-(w.eventGames||0)),c=Math.max(0,w.careCount-(w.eventCare||0)),lv=levelFor(w),xp=xpFor(w);
-  challenge.append(el('h3',theme),el('small','Reto compartido · '+Math.min(g,8)+'/8 partidas · '+Math.min(c,8)+'/8 cuidados'),el('p','Premio: $100 · se renueva 7 días después de cobrar.'));const claim=button('Cobrar reto',weekly,'primary');claim.disabled=busy||g<8||c<8||!cooldown(w.eventAt,168);challenge.append(claim);body.append(challenge);
-  const collectionBox=el('article',null,'panel worldCollection');collectionBox.append(el('h3','Álbum de medallas'),el('small',(w.eventMonths||[]).length+'/12 medallas mensuales · '+w.claimed.length+'/'+awards.length+' logros'));const badges=el('div',null,'worldBadgeGrid');for(let i=0;i<12;i++){const earned=(w.eventMonths||[]).includes(i+1),card=el('div',null,'worldBadge'+(earned?'':' worldBadgeLocked'));card.style.setProperty('--badge-color',eventColors[i]);const pic=el('span',eventIcons[i],'worldBadgeArt');card.append(pic,el('small',eventNames[i]));card.setAttribute('aria-label',eventNames[i]+(earned?' conseguida':' bloqueada'));badges.append(card);}collectionBox.append(badges);body.append(collectionBox);
-  const progress=el('article',null,'panel worldProgress');progress.append(el('h3','Nivel '+lv+' · '+(lv>=15?'Adulto':lv>=5?'Joven':'Bebé')),el('p',xp+' XP / '+lv*lv*XP_STEP+' XP'));const track=el('div',null,'worldMeter'),fill=el('i');fill.style.width=limit(100*(xp-(lv-1)*(lv-1)*XP_STEP)/((2*lv-1)*XP_STEP),0,100)+'%';fill.style.background='#d6a9bb';track.append(fill);progress.append(track,el('small','+5 XP por partida cobrada · +1 por cuidado'));body.append(progress);
-  const aBox=el('article',null,'panel');aBox.append(el('h3','Misiones y logros'));for(const a of awards){const count=a[3]==='owned'?w.owned.length:w[a[3]],done=w.claimed.includes(a[0]);const row=el('div',null,'worldTask');const txt=el('div');txt.append(el('strong',a[1]),el('small',Math.min(count,a[2])+'/'+a[2]+' · '+money(a[4])));const b=button(done?'Cobrado':'Cobrar',()=>achieve(a));b.disabled=busy||done||count<a[2];row.append(txt,b);aBox.append(row);}body.append(aBox);
+ function readyCount(){
+  if(!w)return 0;
+  return Number(cooldown(w.lastDaily,20))+Number(cooldown(w.eventAt,168)&&w.games-(w.eventGames||0)>=8&&w.careCount-(w.eventCare||0)>=8)
+   +Object.keys(activities).filter(k=>activityState(w,rewardInfo[k],activities[k][2]).state==='ready').length
+   +awards.filter(a=>!w.claimed.includes(a[0])&&(a[3]==='owned'?w.owned.length:w[a[3]])>=a[2]).length;
  }
-
+ function rewardCard(title,amount,state,icon){
+  const card=el('article',null,'rewardCard');card.dataset.state=state;
+  const header=el('div',null,'rewardHeader'),pic=el('span',null,'rewardIcon');pic.innerHTML=uiIcon(icon);header.append(pic,el('strong',title),iconMoney(amount));card.append(header);return card;
+ }
+ function rewardLine(card,label,count,total){
+  const row=el('div',null,'rewardLine');row.append(el('span',label),el('b',Math.min(count,total)+'/'+total));card.append(row,progressBar(label,count,total));
+ }
+ function rewardCountdown(card,stamp,hours){
+  const ms=rewardTime(stamp,hours);if(!ms)return;
+  const row=el('div',null,'rewardLine');row.append(el('span','Disponible en'));const time=el('b',remaining(ms),'rewardTime');time.dataset.rewardUntil=String(stamp.toMillis()+hours*3600000);row.append(time);
+  const bar=progressBar('Tiempo de espera',hours*3600000-ms,hours*3600000,'rewardClockBar');bar.dataset.rewardClock=String(stamp.toMillis()+hours*3600000);bar.dataset.duration=String(hours*3600000);card.append(row,bar);
+ }
+ function rewardAction(card,state,label,fn){
+  const b=button(label,fn,state==='ready'?'primary':'secondary');b.classList.add('rewardAction');b.disabled=busy||state!=='ready';card.append(b);return b;
+ }
+ function showEarn(body){
+  const count=readyCount(),summary=el('div',null,'rewardSummary');summary.append(el('strong',count?count+' para cobrar':'Sin premios disponibles'),el('span',count?'¡Vamos!':'Sigamos jugando','rewardPill'));body.append(summary);
+  body.append(chips([['all','Actividades'],['awards','Logros'],['level','Nivel'],['badges','Medallas']],rewardTab,id=>{rewardTab=id;draw();const pane=root.querySelector('.worldSheetBody');if(pane)pane.scrollTop=0;}));
+  if(rewardTab==='all'){
+   const cards=el('div',null,'rewardList'),ms=rewardTime(w.lastDaily,20),dailyState=ms?'pending':'ready';
+   const gift=rewardCard('Regalo',daily(w),dailyState,'gift');if(ms)rewardCountdown(gift,w.lastDaily,20);else rewardLine(gift,'Listo',1,1);rewardAction(gift,dailyState,ms?'En espera':'Cobrar',collectDaily);cards.append(gift);
+   const g=Math.max(0,w.games-(w.eventGames||0)),c=Math.max(0,w.careCount-(w.eventCare||0)),wait=rewardTime(w.eventAt,168),weeklyState=g>=8&&c>=8&&!wait?'ready':'pending';
+   const challenge=rewardCard(eventNames[currentMonth()-1],100,weeklyState,'gift');rewardLine(challenge,'Partidas',g,8);rewardLine(challenge,'Cuidados',c,8);if(wait)rewardCountdown(challenge,w.eventAt,168);rewardAction(challenge,weeklyState,weeklyState==='ready'?'Cobrar':wait?'En espera':'Meta pendiente',weekly);cards.append(challenge);
+   for(const [key,title,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','juegos'],['prefieres','¿Qué prefieres?','juegos']]){
+    const info=rewardInfo[key],v=activityState(w,info,activities[key][2]),card=rewardCard(title,activities[key][3],v.state,'gift');
+    if(v.privateOther)rewardLine(card,'Tu respuesta',0,1);else if(v.state!=='loading'&&v.state!=='error')rewardLine(card,'Respuestas',v.count,2);
+    else card.append(el('small',v.label,'rewardMuted'));
+    const row=el('div',null,'rewardButtons'),b=button(v.state==='ready'?'Cobrar':v.state==='claimed'?'✓ Cobrado':v.label,()=>action(()=>claimWorldActivity(key,info?.control?.[key==='diario'?'turno':'ronda']),'¡Recompensa compartida!'),v.state==='ready'?'primary':'secondary');b.disabled=busy||v.state!=='ready';row.append(b);
+    if(v.state!=='ready'&&v.state!=='claimed'){const go=button('Ir ↗',()=>{});go.dataset.go=section;row.append(go);}card.append(row);cards.append(card);
+   }
+   // Ready cards first, without changing the reward amount or conditions.
+   const sorted=Array.from(cards.children).sort((a,b)=>Number(b.dataset.state==='ready')-Number(a.dataset.state==='ready'));cards.replaceChildren(...sorted);body.append(cards);
+   body.append(el('h3','Minijuegos','rewardSectionTitle'));
+   const games=el('div',null,'rewardList');for(const [id,title] of [['memory','Memoria de frutas'],['harvest','Cosecha rápida'],['sequence','Secuencia de frutas'],['puzzle','Rompecabezas'],['math','Fruticuentas'],['colors','Ojo de gato']]){
+    const n=(w.levels?.[id]||0)+1,card=rewardCard(title,prizeFor(n),'pending','fun');rewardLine(card,'Nivel '+n,0,1);const go=button('Jugar ↗',()=>{},'secondary');go.dataset.go='juegos';go.dataset.game=id;card.append(go);games.append(card);
+   }body.append(games);
+  }else if(rewardTab==='awards'){
+   const list=el('div',null,'rewardList');const entries=awards.map(a=>{const n=a[3]==='owned'?w.owned.length:w[a[3]],done=w.claimed.includes(a[0]);return {a,n,done,state:done?'claimed':n>=a[2]?'ready':'pending'};});
+   entries.sort((x,y)=>({ready:0,pending:1,claimed:2}[x.state]-{ready:0,pending:1,claimed:2}[y.state]));
+   rewardLine(body,'Logros cobrados',w.claimed.length,awards.length);
+   for(const {a,n,done,state} of entries){const card=rewardCard(a[1],a[4],state,a[3]==='games'?'fun':a[3]==='owned'?'shop':'food');rewardLine(card,'Progreso',n,a[2]);rewardAction(card,state,done?'✓ Cobrado':state==='ready'?'Cobrar':'Faltan '+Math.max(0,a[2]-n),()=>achieve(a));list.append(card);}body.append(list);
+  }else if(rewardTab==='level'){
+   const lv=levelFor(w),xp=xpFor(w),next=lv*lv*XP_STEP,base=(lv-1)*(lv-1)*XP_STEP;
+   const card=el('article',null,'rewardCard rewardLevel');const pic=el('div',null,'rewardCat');pic.innerHTML=catArt(byId[pet?.outfit],byId[pet?.accessory]);card.append(pic,el('h3','Nivel '+lv+' · '+(lv>=15?'Adulto':lv>=5?'Joven':'Bebé')));rewardLine(card,'XP',xp-base,next-base);card.append(el('strong','Faltan '+(next-xp)+' XP para el nivel '+(lv+1)),el('small','Partida +5 XP · Cuidado +1 XP','rewardMuted'));body.append(card);
+  }else{
+   const collected=w.eventMonths||[];rewardLine(body,'Medallas',collected.length,12);const badges=el('div',null,'worldBadgeGrid');for(let i=0;i<12;i++){const earned=collected.includes(i+1),card=el('div',null,'worldBadge'+(earned?'':' worldBadgeLocked'));card.style.setProperty('--badge-color',eventColors[i]);const pic=el('span',eventIcons[i],'worldBadgeArt');card.append(pic,el('small',eventNames[i]),el('small',earned?'✓':'Pendiente'));card.setAttribute('aria-label',eventNames[i]+(earned?' conseguida':' bloqueada'));badges.append(card);}body.append(badges);
+  }
+ }
  function draw(){
   if(!valid()||dragging||foodDrag)return;const scroll=root.querySelector('.worldSheetBody')?.scrollTop||0;
   root.replaceChildren();if(!loaded){root.append(el('p','Abriendo nuestro mundito…'),status);return;}
   if(!w){const start=el('div',null,'worldWelcome');start.innerHTML=catArt();start.append(el('h2','Nuestra primera casita'),button('Estrenar nuestro mundo · $0',create,'primary'),status);root.append(start);return;}
   const shell=el('div',null,'worldGame');showRoom(shell);shell.append(status);
-  const nav=el('div',null,'worldBottomNav');for(const [id,icon,label] of [['home','home','Casa'],['care','food','Cuidar'],['decor','decor','Inventario'],['wardrobe','wardrobe','Ropa'],['shop','shop','Tienda'],['earn','gift','Premios']]){const b=iconButton(icon,label,()=>chooseTab(id),'worldNavButton');b.setAttribute('aria-pressed',String(id===tab));nav.append(b);}shell.append(nav);
+  const nav=el('div',null,'worldBottomNav');for(const [id,icon,label] of [['home','home','Casa'],['care','food','Cuidar'],['decor','decor','Inventario'],['wardrobe','wardrobe','Ropa'],['shop','shop','Tienda'],['earn','gift','Premios']]){const b=iconButton(icon,label,()=>chooseTab(id),'worldNavButton');b.setAttribute('aria-pressed',String(id===tab));if(id==='earn'&&readyCount()){const badge=el('span',String(readyCount()),'rewardNavBadge');b.append(badge);b.setAttribute('aria-label','Premios, '+readyCount()+' disponibles');}nav.append(b);}shell.append(nav);
   if(tab!=='home'&&!draft){const sheet=el('section',null,'worldSheet'+(lastSheet!==tab?' worldSheetOpening':''));const head=el('div',null,'worldSheetHead'),labels={care:'Cuidados',decor:'Inventario',wardrobe:'Ropero',shop:'Tienda',earn:'Premios',money:'Nuestra cartera'};head.append(el('strong',labels[tab]),button('×',()=>chooseTab('home'),'worldClose'));sheet.append(head);const body=el('div',null,'worldSheetBody');sheet.append(body);if(tab==='care')showCare(body);else if(tab==='decor')showDecor(body);else if(tab==='wardrobe')showWardrobe(body);else if(tab==='shop')showShop(body);else if(tab==='money')showMoney(body);else showEarn(body);shell.append(sheet);}
   root.append(shell);lastSheet=tab;const sheetBody=root.querySelector('.worldSheetBody');if(sheetBody)sheetBody.scrollTop=scroll;
  }
  status.textContent=msg;
+ for(const key of Object.keys(activities))stops.push(watchActivity(db,key,name,info=>{if(valid()){rewardInfo[key]=info;if(w&&!busy&&!draft&&['home','earn','money'].includes(tab))draw();}}));
  if(name==='Marcos')stops.push(onSnapshot(doc(db,'mundo','reinicio'),{includeMetadataChanges:true},snapshot=>{if(valid()&&fresh(snapshot)){resetAvailable=!snapshot.exists();if(tab==='money')draw();}},()=>{}));
  stops.push(onSnapshot(wallet,{includeMetadataChanges:true},s=>{if(!valid()||!fresh(s))return;loaded=true;w=s.data()||null;draw();ensurePet();initCare();if(w&&!Object.hasOwn(w,'lastMemory'))runTransaction(db,async tx=>{const o=(await tx.get(wallet)).data();if(o&&!Object.hasOwn(o,'lastMemory'))tx.update(wallet,{lastMemory:null,lastHarvest:null});}).catch(()=>{});},()=>{if(valid())root.replaceChildren(el('p','Publica las reglas actualizadas de Firebase para abrir Nuestro mundito.'));}));
  stops.push(onSnapshot(petRef,{includeMetadataChanges:true},s=>{if(!valid()||!fresh(s))return;petLoaded=true;pet=s.data()||null;draw();ensurePet();},()=>{if(valid()){petError=true;say('Faltan las reglas de la mascota en Firebase.');}}));
  stops.push(onSnapshot(careRef(db),{includeMetadataChanges:true},s=>{if(!valid()||!fresh(s))return;careLoaded=true;careState=s.data()||null;draw();initCare();},()=>{if(valid()){careFailed=true;say('Faltan las reglas de nuestra despensa en Firebase.');}}));
  for(const [n,assign] of [['mundoHabitaciones',v=>rooms=v],['mundoObjetos',v=>objects=v]])stops.push(onSnapshot(collection(db,n),{includeMetadataChanges:true},s=>{if(valid()&&fresh(s)){assign(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw();}},()=>{}));
  const timer=setInterval(()=>{if(valid()&&!busy&&!draft&&!['shop','decor','wardrobe'].includes(tab))draw();},30000);
- draw();return ()=>{active=false;clearFoodDrag();if(audio)audio.close().catch(()=>{});clearInterval(timer);clearTimeout(moodTimer);clearTimeout(toastTimer);stops.forEach(s=>s());};
+ const rewardTimer=setInterval(()=>{if(!valid()||busy||draft)return;let expired=false;for(const t of root.querySelectorAll('[data-reward-until]')){const ms=Math.max(0,Number(t.dataset.rewardUntil)-Date.now());t.textContent=remaining(ms);if(!ms)expired=true;}for(const bar of root.querySelectorAll('[data-reward-clock]')){const total=Number(bar.dataset.duration),v=Math.max(0,Math.min(total,total-(Number(bar.dataset.rewardClock)-Date.now())));bar.firstElementChild.style.width=100*v/total+'%';bar.setAttribute('aria-valuenow',String(Math.round(v)));}if(expired)draw();},1000);
+ draw();return ()=>{active=false;clearFoodDrag();if(audio)audio.close().catch(()=>{});clearInterval(timer);clearInterval(rewardTimer);clearTimeout(moodTimer);clearTimeout(toastTimer);stops.forEach(s=>s());};
 }
