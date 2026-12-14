@@ -3,7 +3,7 @@ import {
   orderBy, limit, startAfter, serverTimestamp, writeBatch, onSnapshot
 } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 
-import { questions } from './preguntas.mjs';
+import { questions } from './preguntas.mjs?v=3.3.2';
 import {progressBar} from './reward-ui.js?v=2.9.1';
 const mexicoDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Mexico_City'});
 const labelDate = new Intl.DateTimeFormat('es-MX', {timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
@@ -29,8 +29,9 @@ export function openDiary(root, name) {
   const db=getFirestore(), bank=collection(db,'turnos'), control=doc(db,'estado','diario');
   const other=name==='Marcos'?'Fany':'Marcos';
   let active=true, version=0, stops=[], last=null, shownDay=null, currentDay=mexicoDate.format(new Date());
-  let generation=0, busy=false, current=null, advancing=false, lastCheck='';
+  let generation=0, busy=false, current=null, advancing=false, lastCheck='',retryAt=0,controlLoaded=false;
   const drafts=new Map(), known=new Map();
+  const isToday=(data)=>!!data?.abierta&&mexicoDate.format(data.abierta.toDate())===mexicoDate.format(new Date());
   const panel=element('article',null,'panel soft'), archive=element('div',null,'panel');
   const dayList=element('div',null,'group');
   const more=button('Ver más días',()=>loadPage(false));
@@ -77,7 +78,7 @@ export function openDiary(root, name) {
     const cat=catSticker(data.numero);
     const body=element('div');
     panel.replaceChildren(title,body);
-    body.append(diaryHeading(cat,button('Dar vuelta a la tarjeta ♡',open,'primary')));
+    if(day.id===current?.turno&&isToday(data))open();else body.append(diaryHeading(cat,button('Abrir recuerdo ♡',open,'primary')));
     if(day.id!==current?.turno && known.has(current?.turno))body.append(button('Volver a la pregunta actual',()=>select(known.get(current.turno))));
     function open(){
       const question=element('h3',day.data().pregunta);
@@ -97,7 +98,7 @@ export function openDiary(root, name) {
       body.insertBefore(rewardBox,form);
       let update=0,sending=false,walletLoaded=false,wallet=null,rewardBusy=false,paidHere=false,rewardError='';
       function showReward(){
-        if(!valid())return;rewardBox.replaceChildren();if(day.id!==current?.turno)return;
+        if(!valid())return;rewardBox.replaceChildren();if(day.id!==current?.turno||!isToday(data))return;
         const n=Number(receipts.get(name)===true)+Number(receipts.get(other)===true),paid=paidHere||(walletLoaded&&wallet&&(wallet.lastDiary||0)>=data.numero);
         const header=element('div',null,'rewardLine');header.append(element('strong','Recompensa'),element('b','$25'));rewardBox.append(header,element('small',receipts.size<2?'Consultando…':'Sobres · '+n+'/2'),progressBar('Sobres entregados',n,2));
         const b=button(paid?'✓ Cobrado':!walletLoaded?'Consultando…':!wallet?'Abre nuestro mundo':n<2?'Faltan '+(2-n)+' sobres':'Cobrar $25',async()=>{
@@ -110,6 +111,7 @@ export function openDiary(root, name) {
       const ref=(type,who)=>doc(day.ref,type,who);
       async function send(value){
         if(sending || !valid())return;
+        if(day.id!==current?.turno||!isToday(data)){form.hidden=true;status.textContent='Esta pregunta ya cerró.';checkDay();return;}
         if(value!==null && !value.trim()){input.setCustomValidity('Escribe tu respuesta.');input.reportValidity();input.setCustomValidity('');return;}
         sending=true;submit.disabled=true;skip.disabled=true;
         try {
@@ -125,9 +127,10 @@ export function openDiary(root, name) {
       async function refresh(){
         if(!valid() || receipts.size<2)return;
         const n=++update, mine=receipts.get(name), partner=receipts.get(other);
-        form.hidden=mine;
-        if(!mine){status.textContent=partner?'Hay un sobre de '+other+' esperándote.':'Podremos leer nuestras respuestas cuando los dos hayamos contestado.';return;}
-        status.textContent=partner?'Ya abrimos nuestros dos sobres. Otro día podremos abrir la siguiente pregunta.':'Tu sobre está guardado. Falta el de '+other+'.';
+        const today=day.id===current?.turno&&isToday(data);
+        form.hidden=mine||!today;
+        if(!mine){status.textContent=today?(partner?'Hay un sobre de '+other+' esperándote.':'Podremos leer nuestras respuestas cuando los dos hayamos contestado.'):'Esta pregunta cerró sin tu respuesta.';answers.replaceChildren();return;}
+        status.textContent=partner?(today?'Ya abrimos los dos sobres. Mañana habrá otra pregunta.':'Nuestros dos sobres.'):today?'Tu sobre está guardado. Falta el de '+other+'.':'Día cerrado. El otro sobre permanece privado.';
         const who=partner?[name,other]:[name];
         try {
           const docs=await Promise.all(who.map(w=>getDocFromServer(ref('sobres',w))));
@@ -171,7 +174,7 @@ export function openDiary(root, name) {
       more.hidden=result.docs.length<13;more.textContent='Ver más días';
       archive.hidden=known.size<2 && more.hidden;
       if(reset && known.size){
-        if(!shownDay || !drafts.has(shownDay))select(known.values().next().value);
+        const today=known.get(current?.turno);if(today)select(today);else select(known.values().next().value);
       }else if(reset){
         closeCard();shownDay=null;
         panel.replaceChildren(element('p','Aún no hay preguntas programadas para hoy.'),button('Actualizar',()=>loadPage(true)));
@@ -188,12 +191,14 @@ export function openDiary(root, name) {
     const previous=current;
     try{
       if(first){
-        if(previous || name!=='Marcos')return;
+        if(previous)return;
       } else {
         if(!previous || !previous.abierta || mexicoDate.format(previous.abierta.toDate())>=currentDay)return;
+        // Solo un premio para la pregunta anterior si ambos respondieron; los días omitidos no generan turnos.
         const checks=await Promise.all(['Marcos','Fany'].map(w=>getDocFromServer(doc(bank,previous.turno,'entregas',w))));
-        if(checks.some(s=>!s.exists() || !s.data().cuando || mexicoDate.format(s.data().cuando.toDate())>=currentDay))return;
-        try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',previous.turno);}catch{}
+        if(checks.every(s=>s.exists())){
+          try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',previous.turno);}catch{}
+        }
       }
       if(!active || current!==previous)return;
       const history=previous?.usadas??[];
@@ -214,36 +219,37 @@ export function openDiary(root, name) {
           const latest=await getDocFromServer(control);
           if(latest.exists() && latest.data().turno!==previous?.turno)return;
         }catch{}
-        panel.append(element('p',message(error),'error'));
-        lastCheck='';
+        panel.replaceChildren(element('p',message(error),'error'),button('Reintentar',()=>{retryAt=0;lastCheck='';checkDay();}));
+        retryAt=Date.now()+15000;lastCheck='';
       }
     }finally{advancing=false;}
   }
   function checkDay(){
     currentDay=mexicoDate.format(new Date());
-    if(!current || !current.abierta || document.hidden)return;
+    if(!controlLoaded||document.hidden||advancing||Date.now()<retryAt)return;
+    if(!current){if(lastCheck!=='first'){lastCheck='first';createTurn(true);}return;}
+    if(!current.abierta||isToday(current))return;
     const key=current.turno+'-'+currentDay;
-    if(lastCheck===key || advancing)return;
-    lastCheck=key;createTurn(false);
+    if(lastCheck===key)return;
+    lastCheck=key;
+    if(shownDay===current.turno){drafts.delete(shownDay);closeCard();panel.replaceChildren(element('p','Abriendo la pregunta de hoy…','quiet'));}
+    createTurn(false);
   }
   function waiting(){
     panel.className='panel questionCard';
     const cat=catSticker(1), title=element('h3','Nuestro diario');
-    panel.replaceChildren(diaryHeading(cat,title),element('p',name==='Marcos'?'La primera pregunta se abrirá cuando tú decidas.':'Marcos abrirá la primera tarjeta para estrenar el diario.'));
-    if(name==='Marcos'){
-      panel.append(button('Empezar nuestro diario',async()=>{
-        if(confirm('¿Abrir hoy la primera pregunta para los dos?'))await createTurn(true);
-      },'primary'));
-    }
+    panel.replaceChildren(diaryHeading(cat,title),element('p','Abriendo nuestra primera pregunta…'));
+    checkDay();
   }
   panel.textContent='Abriendo el diario…';
   const unwatch=onSnapshot(control,{includeMetadataChanges:true},snapshot=>{
     if(!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)return;
+    controlLoaded=true;
     if(!snapshot.exists()){current=null;waiting();return;}
     const data=snapshot.data();
     if(current?.turno===data.turno)return;
-    legacy.hidden=false;current=data;lastCheck='';loadPage(true);checkDay();
+    legacy.hidden=false;current=data;lastCheck='';retryAt=0;if(isToday(data))loadPage(true);else checkDay();
   },()=>{if(active)panel.replaceChildren(element('p','El diario está cerrado. Revisa que las reglas nuevas estén publicadas en Firebase.'));});
-  const timer=setInterval(checkDay,15000);window.addEventListener('focus',checkDay);
-  return ()=>{active=false;unwatch();closeCard();clearInterval(timer);window.removeEventListener('focus',checkDay);drafts.clear();};
+  const timer=setInterval(checkDay,15000);window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay);
+  return ()=>{active=false;unwatch();closeCard();clearInterval(timer);window.removeEventListener('focus',checkDay);document.removeEventListener('visibilitychange',checkDay);drafts.clear();};
 }
