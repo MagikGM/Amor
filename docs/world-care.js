@@ -36,7 +36,7 @@ export async function careAction(db,kind,item='',zone='casa'){
   }else if(kind==='scoop'){
    if(!needsScoop(p,now)||p.poopZone!==zone)throw Error('No hay nada que recoger aquí.');next.poopDue=0;next.poopZone='';next.clean=boost(p,'clean',10,now);count=true;
   }else if(kind==='bath'){
-   if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(needsScoop(p,now))throw Error('Primero recojamos sus necesidades.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',40,now);count=true;
+   const bath=await tx.get(doc(db,'mundoObjetos',item));if(!bath.exists()||bath.data().zone!==zone||!w.owned.includes(item)||!/^obj_bath_[a-z]+(~([2-9]|1[0-9]|20))?$/.test(item))throw Error('Necesitamos una bañera colocada en esta habitación.');if(p.sleepAt)throw Error('Primero despertemos al gatito.');if(needsScoop(p,now))throw Error('Primero recojamos sus necesidades.');if(value(p,'clean',now)>=100)throw Error('Ya está limpiecito.');delta=w.balance>=5?-5:0;next.clean=boost(p,'clean',40,now);count=true;
   }else if(kind==='sleep'){
    if(p.sleepAt)throw Error('Ya está dormidito.');
    const bed=await tx.get(doc(db,'mundoObjetos',item));if(!bed.exists()||!w.owned.includes(item)||!(/^(cama|obj_bed_[a-z]+)(~([2-9]|1[0-9]|20))?$/.test(item)))throw Error('Necesitamos colocar una cama.');
