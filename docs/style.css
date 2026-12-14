@@ -483,3 +483,6 @@ button:not(:disabled):active{scale:.96}button:disabled{transition:opacity .18s e
 @media(prefers-reduced-motion:reduce){button,a.action,input,select,textarea,.worldMeter i,.worldGame .worldPet,.worldItem,.gameTile,.miniCell{transition:none!important}button:not(:disabled):active{scale:1}.worldSheet,.worldEditBar,.worldToast,.worldGame .worldPet[data-mood] svg{animation:none!important}}
 
 button{transition-property:background-color,color,border-color,box-shadow,opacity,transform,scale,translate}.worldFoodDrag{touch-action:none;cursor:grab}.worldFoodDrag:active{cursor:grabbing}.worldFoodGhost{position:fixed;z-index:9999;width:65px;height:65px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 4px 5px #65503d55)}.worldFoodGhost svg{display:block;width:100%;height:100%}.worldPet[data-mood="sleep"]{filter:drop-shadow(0 2px 7px #74649a20)}
+
+/* Inventario por categorías y reinicio discreto de pruebas. */
+.worldReset{margin-top:36px;padding:12px 4px;border-top:1px solid #e7d8c7;color:#927e70;font-size:12px}.worldReset summary{cursor:pointer}.worldReset button{color:#975b58;font-size:12px}.worldItem>small:last-child{font-size:10px;line-height:1.15;color:#8d7565}.worldChips{scroll-snap-type:x proximity}.worldChips button{scroll-snap-align:start}
