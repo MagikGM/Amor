@@ -635,3 +635,30 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 .worldItem[data-material] .worldItemArt,.worldCollectionArt{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 @media(hover:hover){.worldItem:hover .worldItemArt,.worldCollectionTile:hover .worldCollectionArt{transform:translateY(-3px) scale(1.045)}}
 @media(prefers-reduced-motion:reduce){.worldItem[data-material] .worldItemArt,.worldCollectionArt{transition:none!important}}
+
+/* 3.2.0 — una casa organizada, materiales y relieve en las secciones. */
+.worldZoneSelect{font-weight:800;max-width:110px;padding:4px 6px;line-height:1.15;font-size:11px;border-radius:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.worldZoneSelect:after{content:' ▾';font-size:9px;color:#806951}
+.worldGame .worldZoneHUD{min-width:0}
+.worldCareActions,.worldFunGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:8px 0}
+.worldFunTile{min-height:100px;justify-content:center}
+.worldFunTile .worldCollectionArt{width:52px;height:52px}
+.worldZoneGrid .worldItemArt{width:65px;height:65px}
+.worldZoneGrid .worldItem{min-width:0;padding:7px}
+.worldZoneGrid .worldItem button{font-size:11px;padding:6px}
+.worldGame .worldScene[data-room="bano"],.worldGame .worldScene[data-room="lavanderia"]{background-image:linear-gradient(90deg,#fff5 0 1px,transparent 1px),linear-gradient(#fff5 0 1px,transparent 1px);background-size:31px 31px}
+.worldGame .worldScene[data-room="bano"] .worldFloor,.worldGame .worldScene[data-room="lavanderia"] .worldFloor,.worldGame .worldScene[data-room="cocina"] .worldFloor{background-image:var(--floor-motif,repeating-conic-gradient(#ffffff33 0% 25%,#886d5811 0% 50%));background-size:48px 48px}
+.worldGame .worldScene[data-room="dormitorio"] .worldScenery{filter:sepia(.09)}
+.worldGame .worldScene[data-room="planetario"] .worldScenery{filter:hue-rotate(23deg) saturate(.8)}
+body:not([data-section="mundo"]) .tile,body:not([data-section="mundo"]) .panel,body:not([data-section="mundo"]) .gameTile,body:not([data-section="mundo"]) .photoGrid article,body:not([data-section="mundo"]) .questionCard{
+ background-image:linear-gradient(148deg,#ffffff70,transparent 48%,#aa8f6c0b),repeating-linear-gradient(45deg,transparent 0 5px,#fff5 5px 6px);
+ box-shadow:0 3px 0 #a58b6c20,inset 0 1px 0 #ffffffaa;
+}
+body:not([data-section="mundo"]) .tile svg[data-art],.illustratedGameList .gameIcon{filter:drop-shadow(0 2px 1px #8e6e5d24)}
+body:not([data-section="mundo"]) .primary{background-image:linear-gradient(145deg,#ffffff1f,transparent 55%,#4b273514);box-shadow:0 2px 0 #6d47582f}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-section="mundo"]) .tile svg[data-art],.illustratedGameList .gameIcon{transition:transform .22s ease}
+ @media(hover:hover){body:not([data-section="mundo"]) .tile:hover svg[data-art],.illustratedGameList .gameTile:hover .gameIcon{transform:translateY(-4px) rotate(-2deg)}}
+ .worldFunTile:active .worldCollectionArt{transform:scale(.93)}
+ .worldCategoryEnter .worldFunGrid,.worldCategoryEnter .worldCareActions,.worldCategoryEnter .worldZoneGrid{animation:world-category-in .22s ease-out both}
+}
