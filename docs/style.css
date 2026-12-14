@@ -614,3 +614,24 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 @keyframes coin-tick{0%{opacity:1;transform:translateY(3px)}60%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
 @keyframes paid-glow{50%{background:#dbecc4;box-shadow:0 0 0 4px #c6dfa455}}
 @media(prefers-reduced-motion:reduce){.coinTick,.endlessPaid{animation:none!important}}
+
+/* 3.1.1: materiales ilustrados en tienda, inventario y habitaciones. */
+.worldGame .worldItemArt{width:clamp(68px,22vw,110px);height:clamp(68px,22vw,110px)}
+.worldItem[data-material],.worldCollectionTile[data-material]{overflow:hidden;position:relative}
+.worldItem[data-material="crafted"]{background:linear-gradient(150deg,#fdf8eb,#ecedd9);border-color:#bcba9d}
+.worldItem[data-material="premium"]{background:linear-gradient(150deg,#fff5e4,#ebd9d2);border-color:#c7a69b}
+.worldItem[data-material="gold"]{background:linear-gradient(145deg,#fffaf0,#f5e5b9);border-color:#d2ad61;box-shadow:0 3px 0 #b99a5350}
+.worldItem[data-material="crystal"]{background:linear-gradient(145deg,#f5fcff,#d9e9ee);border-color:#a4c5d3;box-shadow:0 3px 0 #88aeba45}
+.worldItem[data-material="cosmic"]{background:radial-gradient(ellipse at 30% 20%,#e0cbed,#e0dfef 55%,#c1c4e0);border-color:#a193c5;box-shadow:0 3px 0 #8b79b64d}
+.worldItem[data-material="cosmic"] .worldItemArt svg,.worldCollectionTile[data-material="cosmic"] .worldCollectionArt svg,.worldProp[data-material="cosmic"] svg{filter:drop-shadow(0 0 3px #b3a3e5)}
+.worldProp[data-material="gold"] svg{filter:drop-shadow(0 0 3px #ebcb75)}
+.worldProp[data-material="crystal"] svg{filter:drop-shadow(0 0 3px #b7e1ec)}
+.worldCollectionTile[data-material="cosmic"]{background:linear-gradient(160deg,#fff6e7,#e4dcf0)}
+.worldWallFinish{position:absolute;inset:0 0 43%;pointer-events:none;overflow:hidden;opacity:.84;z-index:0}
+.worldSurfaceArt{width:100%;height:100%;display:block;pointer-events:none}
+.worldRoof,.worldFloor{overflow:hidden}.worldRoof .worldSurfaceArt,.worldFloor .worldSurfaceArt{position:absolute;inset:0;opacity:.88}
+.worldGame .worldWallFinish[data-material="cosmic"]{opacity:.98}
+.worldGame .worldFloor[data-material="cosmic"] .worldSurfaceArt,.worldGame .worldRoof[data-material="cosmic"] .worldSurfaceArt{opacity:1}
+.worldItem[data-material] .worldItemArt,.worldCollectionArt{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){.worldItem:hover .worldItemArt,.worldCollectionTile:hover .worldCollectionArt{transform:translateY(-3px) scale(1.045)}}
+@media(prefers-reduced-motion:reduce){.worldItem[data-material] .worldItemArt,.worldCollectionArt{transition:none!important}}
