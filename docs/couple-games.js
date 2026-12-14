@@ -102,7 +102,7 @@ function progressGame(host,id,parentValid){
  const prize=()=>prizeFor(level);
  function clear(){token++;timers.forEach(clearTimeout);timers=[];clearInterval(interval);interval=null;arcadeStop?.();arcadeStop=null;}
  function later(fn,ms){const t=token;timers.push(setTimeout(()=>{if(valid()&&t===token)fn();},ms));}
- function grid(n){board.replaceChildren();board.style.setProperty('--cols',n);board.dataset.game=id;}
+ function grid(n){board.replaceChildren();board.classList.remove('arcadeBoard');board.style.setProperty('--cols',n);board.dataset.game=id;}
  function boardMotion(){if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)board.animate?.([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});}
  const symbol=(kind)=>'<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#654b4b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+(kind==='play'?'<path d="M15 8L32 20 15 32Z" fill="#fff8e7"/>':kind==='retry'?'<path d="M9 15a13 13 0 1 1 0 13M9 15V5m0 10h10"/>':'<path d="M5 19 20 6l15 13M10 17v17h20V17M17 34V24h6v10"/>')+'</g></svg>';
  const startBtn=btn(null,'miniControl miniPlay',()=>{if(ready)start();});startBtn.disabled=true;
