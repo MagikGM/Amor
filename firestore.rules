@@ -189,7 +189,7 @@ service cloud.firestore {
           (d.careCount == o.careCount && d.lastCare == o.lastCare && d.careKind == o.careKind));
     }
     function progressPrize(n) { return 5 + min2(n,40)*2; }
-    function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors']; }
+    function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap']; }
     function progressWallet(o,d) {
       let k = d.get('progressGame','');
       let anchor = o.get('levelCycle',o.get('progressAt',null));
