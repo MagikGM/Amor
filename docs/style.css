@@ -581,3 +581,10 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 .miniControl svg{width:100%;height:100%}.miniControl.miniPlay{width:66px;height:56px;background:#c8dea9;border-color:#97b480;box-shadow:0 4px 0 #97b48080}.miniControl:disabled{opacity:.48}
 .cleanMini .gameFeedback:empty{display:none}.cleanMini .gameFeedback{margin:4px 0;font-size:13px}.cleanMini .gameGoal{margin:4px 0;background:#fff9ea}.cleanMini .progressiveGrid{width:min(100%,520px);max-width:520px}
 @media(prefers-reduced-motion:reduce){.miniPreview,.miniPreviewIcon{animation:none!important}}
+
+/* Arcade vectorial, interacción táctil y mandos grandes */
+.cleanMini .arcadeBoard{display:flex;flex-direction:column;position:relative;max-width:min(100%,420px);width:100%;gap:5px;margin:auto}
+.arcadeBoard>svg{width:100%;height:auto;max-height:56dvh;display:block;aspect-ratio:6/7;background:#dcecf0;border-radius:17px;border:1px solid #abc6be;touch-action:none;user-select:none;-webkit-user-select:none;outline-offset:2px}
+.arcadeControls{display:flex;justify-content:center;gap:12px;margin:4px 0}.arcadeControls:empty{display:none}
+.arcadeControls button{touch-action:none;user-select:none;min-width:58px;min-height:48px;font-size:20px;border:1px solid #a8b795;border-radius:15px;background:#e5edcf;color:#5b704c;box-shadow:0 3px 0 #aabb9350}
+.arcadeControls button:active{background:#c0d79f}.arcadeTip{position:absolute;top:5px;left:10px;right:10px;text-align:center;background:#fff8e9ed;border-radius:9px;padding:5px;font-size:11px!important;pointer-events:none;animation:soft-pop .2s ease-out}
