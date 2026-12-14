@@ -37,27 +37,7 @@ export function openDiary(root, name) {
   const more=button('Ver más días',()=>loadPage(false));
   archive.append(element('h3','Recuerdos del diario'),dayList,more);
   archive.hidden=true;
-  const legacy=element('details');
-  const legacyDate=element('input');legacyDate.type='date';legacyDate.value=currentDay;
-  const legacyLabel=element('label','Fecha de la prueba');legacyLabel.append(legacyDate);
-  const legacyResult=element('div');
-  legacy.append(element('summary','Sobres de la versión anterior'),legacyLabel,button('Consultar',async()=>{
-    const date=legacyDate.value;if(!date)return;
-    legacyResult.textContent='Buscando…';
-    try{
-      const old=doc(db,'preguntas',date), q=await getDocFromServer(old);
-      const own=await getDocFromServer(doc(old,'sobres',name));
-      if(!active || date!==legacyDate.value)return;
-      legacyResult.replaceChildren(element('h3',q.data().pregunta));
-      if(own.exists()){
-        legacyResult.append(element('strong',name),element('p',own.data().respuesta??'Prefiero pasar esta pregunta.','entry'));
-        const partner=await getDocFromServer(doc(old,'sobres',other));
-        if(active && date===legacyDate.value && partner.exists())legacyResult.append(element('strong',other),element('p',partner.data().respuesta??'Prefiero pasar esta pregunta.','entry'));
-      }else legacyResult.append(element('p','El otro sobre sigue cerrado.'));
-    }catch{if(active)legacyResult.textContent='No se pudo abrir un recuerdo de esa fecha.';}
-  }),legacyResult);
-  legacy.hidden=true;
-  root.replaceChildren(panel,archive,legacy);
+  root.replaceChildren(panel,archive);
   function closeCard(){
     version++;for(const stop of stops)stop();stops=[];
   }
@@ -243,7 +223,7 @@ export function openDiary(root, name) {
     if(!snapshot.exists()){current=null;waiting();return;}
     const data=snapshot.data();
     if(current?.turno===data.turno)return;
-    legacy.hidden=false;current=data;lastCheck='';retryAt=0;if(isToday(data))loadPage(true);else checkDay();
+    current=data;lastCheck='';retryAt=0;if(isToday(data))loadPage(true);else checkDay();
   },()=>{if(active)panel.replaceChildren(element('p','El diario está cerrado. Revisa que las reglas nuevas estén publicadas en Firebase.'));});
   const timer=setInterval(checkDay,15000);window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay);
   return ()=>{active=false;unwatch();closeCard();clearInterval(timer);window.removeEventListener('focus',checkDay);document.removeEventListener('visibilitychange',checkDay);drafts.clear();};

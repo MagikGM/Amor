@@ -157,9 +157,8 @@ function entry(d){
 function diary(){
   const [day,...past]=state.days;
   if(!day)return '<article class="panel questionCard">'+diaryHeading('<h3>Nuestro diario</h3>')+(state.name==='Marcos'?'<button class="primary" data-start>Empezar nuestro diario</button>':'<p>Marcos abrirá la primera tarjeta para estrenar el diario.</p>')+'</article>';
-  const previous=(state.legacy||[]).map(d=>'<details><summary>Prueba · '+prettyDay(d.day)+'</summary><h3>'+esc(d.question)+'</h3>'+d.answers.map(a=>'<p class="entry"><strong>'+esc(a.name)+'</strong><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+'</details>').join('');
   return '<article class="panel questionCard'+(past.length%2?' pale':'')+'"><small>Pregunta pendiente · '+prettyDay(day.day)+'</small><div class="diaryEntry">'+entry(day)+'</div></article>'+
-    (past.length?'<h2>Días anteriores</h2>'+past.map((d,i)=>'<details class="questionCard'+((past.length-i)%2?'':' pale')+'" data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary><div class="diaryEntry">'+entry(d)+'</div></details>').join(''):'')+previous;
+    (past.length?'<h2>Días anteriores</h2>'+past.map((d,i)=>'<details class="questionCard'+((past.length-i)%2?'':' pale')+'" data-day="'+d.day+'"><summary>'+prettyDay(d.day)+' · '+(d.mine&&d.partner?'Dos sobres abiertos':d.mine?'Tu sobre está guardado':'Pendiente')+'</summary><div class="diaryEntry">'+entry(d)+'</div></details>').join(''):'');
 }
 function plans(){
   const pending=state.plans.filter(p=>!p.done),done=state.plans.filter(p=>p.done);
