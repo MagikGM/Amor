@@ -125,9 +125,9 @@ export function openDiary(root, name) {
             answers.append(element('strong',who[i]),element('p',s.data().respuesta??'Prefiero pasar esta pregunta.','entry'));
           });
           if(partner&&day.id===current?.turno){
-            const reward=button('Cobrar $350 para nuestro mundo',async()=>{
+            const reward=button('Cobrar $25 para nuestro mundo',async()=>{
               reward.disabled=true;
-              try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',day.id);if(valid())reward.textContent='¡$350 compartidos!';}
+              try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity('diario',day.id);if(valid())reward.textContent='¡$25 compartidos!';}
               catch(e){if(valid()){reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message;reward.disabled=false;}}
             });answers.append(reward);
           }
