@@ -685,3 +685,9 @@ body:not([data-section="mundo"]) .primary{background-image:linear-gradient(145de
 @media(prefers-reduced-motion:reduce){.lifeRain,.lifeSnow,.lifeStar,.worldGame .worldPet.lifeWalking svg,.worldGame .worldPet.lifeTrick svg{animation:none!important}.worldGame .worldPet{transition:none!important}}
 
 .lifeCoop{margin:8px 0;padding:10px;gap:5px;background:linear-gradient(145deg,#fff7df,#f2dce5);border-color:#d7b9b7}.lifeCoopBoard{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:min(100%,300px);margin:5px auto}.lifeCoopCell{padding:4px;background:#fff7e7;border:1px solid #d7bba6;border-radius:12px;aspect-ratio:1}.lifeCoopCell svg{width:100%;height:100%;display:block}.lifeWrong{animation:life-wrong .22s ease-in-out}@keyframes life-wrong{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+.lifeFestive{position:absolute;inset:11% 0 auto;height:13%;z-index:3;pointer-events:none;opacity:.8}.lifeFestive svg{width:100%;height:100%;display:block}
+.lifePlot{position:absolute;left:18%;top:65%;width:clamp(60px,18vw,115px);z-index:66;padding:0;transform:translate(-50%,-50%);background:transparent}.lifePlot:not(:disabled):active{transform:translate(-50%,-50%)!important}.lifePlot svg{width:100%;display:block}
+.lifeDiscovery{display:block;width:100%;text-align:left;padding:3px 4px;border-radius:6px;background:#f4ecdf}
+.lifeChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.lifeChips button{white-space:normal;padding:6px 3px}
+.worldOutdoor[data-weather="wind"] .worldScenery svg{animation:life-breeze 4s ease-in-out infinite alternate;transform-origin:50% 80%}@keyframes life-breeze{from{transform:rotate(-.6deg) scale(1.015)}to{transform:rotate(.6deg) scale(1.015)}}@media(prefers-reduced-motion:reduce){.worldOutdoor[data-weather="wind"] .worldScenery svg{animation:none}}
