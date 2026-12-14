@@ -1,9 +1,9 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals} from './world-catalog.js?v=2.9.6';
-import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=2.9.6';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=2.9.6';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=2.9.6';
+import {catalog,byId,home,awards,meals} from './world-catalog.js?v=3.0.0';
+import {art,itemArt,catArt,coinArt,uiIcon,motif} from './world-art.js?v=3.0.0';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate} from './world-care.js?v=3.0.0';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.0.0';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -14,7 +14,8 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-const progressive=['memory','harvest','sequence','puzzle','math','colors'];
+import {arcadeInfo,arcadeIds} from './arcade-games.js?v=3.0.0';
+const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds];
 export const prizeFor=n=>5+Math.min(n,40)*2;
 export const MINI_WEEK=7*24*3600000;
 export function miniCycle(w,now=Date.now()){
@@ -197,7 +198,7 @@ export function openWorld(root,name){
  }
  async function resetTestWorld(){
   if(name!=='Marcos'||!resetAvailable||busy)return;
-  if(!confirm('Este reinicio borra el dinero, niveles, compras, muebles, ropa, despensa y logros de nuestro mundo PARA LOS DOS. Los seis minijuegos y los dos juegos de pareja empiezan desde el principio. No borra recuerdos, citas, dibujos ni el diario de preguntas. Cierra la app en los demás dispositivos antes de continuar. ¿Continuar?'))return;
+  if(!confirm('Este reinicio borra el dinero, niveles, compras, muebles, ropa, despensa y logros de nuestro mundo PARA LOS DOS. Todos los minijuegos y los dos juegos de pareja empiezan desde el principio. No borra recuerdos, citas, dibujos ni el diario de preguntas. Cierra la app en los demás dispositivos antes de continuar. ¿Continuar?'))return;
   if(prompt('Escribe REINICIAR MUNDO para confirmar.','')!=='REINICIAR MUNDO')return;
   resetting=true;
   const ok=await action(async()=>{
@@ -251,7 +252,7 @@ export function openWorld(root,name){
    // Ready cards first, without changing the reward amount or conditions.
    const sorted=Array.from(cards.children).sort((a,b)=>Number(b.dataset.state==='ready')-Number(a.dataset.state==='ready'));cards.replaceChildren(...sorted);body.append(cards);
    body.append(el('h3','Minijuegos','rewardSectionTitle'));const cycle=miniCycle(w);if(cycle.end){const cycleInfo=el('div',null,'rewardLine'),time=el('b',remaining(Math.max(0,cycle.end-Date.now())));time.dataset.rewardUntil=String(cycle.end);cycleInfo.append(el('span','Nuevo ciclo en'),time);body.append(cycleInfo);}
-   const games=el('div',null,'rewardList');for(const [id,title] of [['memory','Memoria de frutas'],['harvest','Cosecha rápida'],['sequence','Secuencia de frutas'],['puzzle','Rompecabezas'],['math','Fruticuentas'],['colors','Ojo de gato']]){
+   const games=el('div',null,'rewardList');for(const [id,title] of [['memory','Memoria de frutas'],['harvest','Cosecha rápida'],['sequence','Secuencia de frutas'],['puzzle','Rompecabezas'],['math','Fruticuentas'],['colors','Ojo de gato'],...Object.entries(arcadeInfo).map(([id,v])=>[id,v[0]])]){
     const n=nextMiniLevel(w,id),card=rewardCard(title,prizeFor(n),'pending','fun');card.append(el('small','Siguiente nivel: '+n,'rewardMuted'));const go=button('Jugar ↗',()=>{},'secondary');go.dataset.go='juegos';go.dataset.game=id;card.append(go);games.append(card);
    }body.append(games);
   }else if(rewardTab==='awards'){
