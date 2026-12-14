@@ -1,4 +1,4 @@
-import {catArt,coinArt} from './world-art.js?v=3.3.1';
+import {catArt,coinArt} from './world-art.js?v=3.3.2';
 export const arcadeInfo={
  connect:['Conecta','Une las parejas del mismo color sin cruzar caminos.'],sky:['Salto a las nubes','Desliza para saltar de nube en nube.'],drop:['Lluvia de frutas','Atrapa comida, esquiva la basura.'],flappy:['Gato volador','Toca para aletear entre los obstáculos.'],drive:['Colinas','Acelera o frena para llegar a la meta.'],volley:['Vóley de playa','Desliza y salta para devolver la pelota.'],tumble:['Rodando','Baja por las aberturas de las plataformas.'],fall:['Caída libre','Esquiva las nubes y recoge estrellas.'],tap:['Color Tap','Cambia todas las fichas al color objetivo.']
 };
