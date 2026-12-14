@@ -188,8 +188,8 @@ service cloud.firestore {
         && (count ? (d.careCount == o.careCount+1 && d.lastCare == request.time && d.careKind == p.action) :
           (d.careCount == o.careCount && d.lastCare == o.lastCare && d.careKind == o.careKind));
     }
-    function progressPrize(n) { return 5 + min2(n,40)*2; }
-    function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap']; }
+    function progressPrize(n,k) { return k == 'volley' ? 20 + n*8 : 5 + n*2; }
+    function progressGame(k) { return k in ['memory','harvest','sequence','puzzle','math','colors','connect','volley','tap']; }
     function progressWallet(o,d) {
       let k = d.get('progressGame','');
       let anchor = o.get('levelCycle',o.get('progressAt',null));
@@ -197,11 +197,26 @@ service cloud.firestore {
       let levels = renewed ? {} : o.get('levels',{});
       let n = levels.get(k,0)+1;
       return d.diff(o).affectedKeys().hasOnly(['balance','games','levels','progressGame','progressAt','levelCycle'])
-        && progressGame(k) && n <= 1000000 && d.get('levels',{}) is map
+        && progressGame(k) && d.get('levels',{}) is map
         && d.levelCycle == (renewed ? request.time : anchor)
         && d.levels.diff(levels).affectedKeys().hasOnly([k]) && d.levels[k] == n
         && d.progressAt == request.time
-        && d.games == o.games+1 && d.balance == o.balance+progressPrize(n);
+        && d.games == o.games+1 && d.balance == o.balance+progressPrize(n,k);
+    }
+    function endlessGame(k) { return k in ['sky','drop','flappy','drive','tumble','fall']; }
+    function endlessWallet(o,d) {
+      let uid = request.auth.uid;
+      let old = o.get('arcadeRuns',{});
+      let runs = d.get('arcadeRuns',{});
+      let run = runs.get(uid,{});
+      return d.diff(o).affectedKeys().hasOnly(['balance','games','arcadeRuns','arcadeAt'])
+        && runs is map && runs.diff(old).affectedKeys().hasOnly([uid])
+        && run is map && run.keys().hasAll(['seq','id','game','score']) && run.keys().hasOnly(['seq','id','game','score'])
+        && run.seq is int && run.seq == old.get(uid,{}).get('seq',0)+1
+        && run.id is string && run.id.matches('[A-Za-z0-9-]{20,64}')
+        && endlessGame(run.game) && run.score is int && run.score > 0
+        && d.arcadeAt == request.time && d.games == o.games+1
+        && d.balance == o.balance + run.score*(run.game == 'drive' ? 1 : 2);
     }
     match /mundo/cuidados {
       allow delete: if resetWorld();
@@ -426,15 +441,15 @@ service cloud.firestore {
         'games':0,'lastProbable':0,'lastPrefieres':0,'lastDiary':0,'claimed':[],'lastAward':'','lastMemory':null,'lastHarvest':null
       };
       allow update: if esMiembro() && request.resource.data.keys().hasAll(resource.data.keys()) && request.resource.data.keys().hasOnly(resource.data.keys())
-        && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
+        && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 9007199254740991
         && ((changed(['balance','lastDaily']) && request.resource.data.lastDaily == request.time
             && cooldown(resource.data.lastDaily,20) && request.resource.data.balance == resource.data.balance + bonus(resource.data))
           || buy() || award()
           || (changed(['balance','games','lastProbable']) && gameReward('probable','lastProbable',12))
           || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',12))
           || (changed(['balance','lastDiary']) && diaryReward()));
-      allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 1000000000
-        && (weeklyReward() || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['progressAt']) && progressWallet(resource.data,request.resource.data))
+      allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 9007199254740991
+        && (weeklyReward() || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['arcadeAt']) && endlessWallet(resource.data,request.resource.data)) || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['progressAt']) && progressWallet(resource.data,request.resource.data))
           || (exists(carePath()) && getAfter(carePath()).data.at == request.time
             && getAfter(carePath()).data.action in ['buy','eat','bath','wake','scoop']
             && careWallet(resource.data,request.resource.data,getAfter(carePath()).data,get(carePath()).data)));
