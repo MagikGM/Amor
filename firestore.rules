@@ -671,9 +671,14 @@ service cloud.firestore {
     function diaMexico(t) {
       return (t - duration.value(6, 'h')).date();
     }
-    function entregadoAntes(id, quien) {
-      let entrega = get(/databases/$(database)/documents/turnos/$(id)/entregas/$(quien));
-      return diaMexico(entrega.data.cuando) < diaMexico(request.time);
+    function diarioIndice(d) {
+      return d.usadas[d.usadas.size()-1];
+    }
+    function diarioHistorial(d,o) {
+      let i = diarioIndice(d);
+      return o.usadas.size() < 516
+        ? !(i in o.usadas) && d.usadas == o.usadas.concat([i])
+        : d.usadas == [i] && i != diarioIndice(o);
     }
     function nuevoTurno(n) {
       let d = request.resource.data;
@@ -681,15 +686,16 @@ service cloud.firestore {
       return d.keys().hasOnly(['turno','numero','abierta','usadas'])
         && d.turno is string && d.turno.matches('[A-Za-z0-9]{20}')
         && d.numero == n && d.abierta == request.time
-        && d.usadas is list && d.usadas.size() > 0 && d.usadas.size() <= 4096
-        && !exists(target) && getAfter(target).data.numero == n;
+        && d.usadas is list && d.usadas.size() > 0 && d.usadas.size() <= 516
+        && diarioIndice(d) is int && diarioIndice(d) >= 0 && diarioIndice(d) < 516
+        && !exists(target) && getAfter(target).data.numero == n && getAfter(target).data.abierta == request.time;
     }
     match /estado/diario {
       allow get: if esMiembro();
-      allow create: if esMiembro() && perfil() == 'Marcos' && nuevoTurno(1);
+      allow create: if esMiembro() && nuevoTurno(1) && request.resource.data.usadas.size() == 1;
       allow update: if esMiembro() && nuevoTurno(resource.data.numero + 1)
-        && entregadoAntes(resource.data.turno, 'Marcos')
-        && entregadoAntes(resource.data.turno, 'Fany');
+        && diaMexico(resource.data.abierta) < diaMexico(request.time)
+        && diarioHistorial(request.resource.data,resource.data);
     }
     match /turnos/{id} {
       allow read: if esMiembro();
@@ -702,11 +708,14 @@ service cloud.firestore {
         && getAfter(control()).data.numero == request.resource.data.numero;
 
       function miTurno(quien) {
-        return esMiembro() && perfil() == quien && get(control()).data.turno == id;
+        return esMiembro() && perfil() == quien && get(control()).data.turno == id
+          && diaMexico(get(control()).data.abierta) == diaMexico(request.time);
       }
       match /sobres/{quien} {
-        allow get: if esMiembro() && (perfil() == quien ||
-          exists(/databases/$(database)/documents/turnos/$(id)/sobres/$(perfil())));
+        allow get: if esMiembro() && quien in ['Marcos','Fany'] && (perfil() == quien ||
+          (exists(/databases/$(database)/documents/turnos/$(id)/sobres/$(perfil()))
+          && exists(/databases/$(database)/documents/turnos/$(id)/entregas/Marcos)
+          && exists(/databases/$(database)/documents/turnos/$(id)/entregas/Fany)));
         allow create: if miTurno(quien) && request.resource.data.keys().hasOnly(['respuesta'])
           && (request.resource.data.respuesta == null || (request.resource.data.respuesta is string
             && request.resource.data.respuesta.size() > 0 && request.resource.data.respuesta.size() <= 1600))
