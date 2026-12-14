@@ -1,5 +1,5 @@
 import {doc,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {art,catArt,coinArt} from './world-art.js?v=3.3.6';
+import {art,catArt,coinArt} from './world-art.js?v=3.3.7';
 export const crops={strawberry:['Fresa',5,20,4,'rice','#e6a0ad'],apple:['Manzana',12,60,8,'bento','#a9c58a'],starfruit:['Carambola',25,180,16,'feast','#ebc875']};
 export const trails={fish:['Pesca','pond','#91c5d3'],butterfly:['Mariposas','plant','#b9a5db'],gem:['Cristales','portal','#b9dce3'],star:['Constelaciones','telescope','#a9a0d8']};
 export const missions={day:['Diaria',24,2,2,0,35],week:['Semanal',168,12,12,3,180],month:['Mensual',720,40,40,10,650]};

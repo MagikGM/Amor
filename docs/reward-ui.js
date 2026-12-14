@@ -34,10 +34,10 @@ export function watchActivity(db,type,name,notify){
  const fail=()=>{info={...info,loading:false,error:true};emit();};
  const controlStop=onSnapshot(doc(db,diary?'estado':'juegos',type),opts,s=>{
   if(!active||!fresh(s))return;
-  const c=s.data()||null,id=c?.[diary?'turno':'ronda'];
+  const data=s.data()||null,c=diary&&data?.ciclo!==2?null:data,id=c?.[diary?'turno':'ronda'];
   if(info.control?.[diary?'turno':'ronda']===id&&!info.loading&&!info.error)return;
   clear();const token=++rev;info={loading:false,control:c,mine:null,other:null,error:false};emit();if(!id)return;
-  const answer=n=>diary?doc(db,'turnos',id,'entregas',n):doc(db,'juegos',type,'rondas',id,'respuestas',n);
+  const answer=n=>diary?doc(db,'turnosV2',id,'entregas',n):doc(db,'juegos',type,'rondas',id,'respuestas',n);
   const valid=()=>active&&token===rev;
   function watchOther(){if(otherStop)return;otherStop=onSnapshot(answer(partner),opts,x=>{if(valid()&&fresh(x)){info.other=x.exists();emit();}},()=>{if(valid())fail();});}
   stops.push(onSnapshot(answer(name),opts,x=>{if(!valid()||!fresh(x))return;info.mine=x.exists();info.error=false;emit();if(diary||info.mine)watchOther();},()=>{if(valid())fail();}));

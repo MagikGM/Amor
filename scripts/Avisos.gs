@@ -102,16 +102,16 @@ function revisarAvisos(){
   try{
     const now=new Date(),day=Utilities.formatDate(now,P_TZ,'yyyy-MM-dd'),clock=Utilities.formatDate(now,P_TZ,'HH:mm');
     const before=pLoad_(),control=pGet_('estado/diario');
-    const diaryToday=!!control?.abierta&&Utilities.formatDate(new Date(control.abierta),P_TZ,'yyyy-MM-dd')===day;
-    const turn=control?.turno||null,answered={};
-    if(turn)for(const n of P_NOMBRES)answered[n]=!!pGet_('turnos/'+turn+'/entregas/'+n);
+    const turn=control?.ciclo===2?control.turno:null,answered={};
+    const older=!!turn&&!!control.abierta&&Utilities.formatDate(new Date(control.abierta),P_TZ,'yyyy-MM-dd')<day;
+    if(turn)for(const n of P_NOMBRES)answered[n]=!!pGet_('turnosV2/'+turn+'/entregas/'+n);
     const plans=pList_('citas',['autor']),photos=pAlbum_(),devices={};
     for(const n of P_NOMBRES){
       devices[n]=pList_('notificaciones/'+n+'/dispositivos').filter(d=>d.email&&d.token&&pGet_('miembros/'+encodeURIComponent(d.email))?.nombre===n);
     }
     const affection=Object.fromEntries(P_NOMBRES.map(n=>[n,pGet_('carinos/'+n)]));
     const world=pGet_('mundo/cartera'),pet=world?pGet_('mundo/mascota'):null,care=world?pGet_('mundo/cuidados'):null;
-    const snapshot={world:world?{care:world.lastCare||null,daily:world.lastDaily||null,owned:world.owned||[],claimed:world.claimed||[],eventAt:world.eventAt||null}:null,worldReminders:before?.worldReminders||{},affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
+    const snapshot={world:world?{care:world.lastCare||null,daily:world.lastDaily||null,owned:world.owned||[],claimed:world.claimed||[],eventAt:world.eventAt||null}:null,worldReminders:before?.worldReminders||{},affection:Object.fromEntries(P_NOMBRES.map(n=>[n,affection[n]?.updated||null])),turn,answered,nextDiary:before?.nextDiary||null,photos:Object.fromEntries(photos.map(p=>[p.id,pMask_(p)])),plans:plans.map(p=>p.id),daily:before?.daily||{},inactive:before?.inactive||{},tests:{}};
     for(const n of P_NOMBRES)for(const d of devices[n])snapshot.tests[n+':'+d.id]=d.testAt||null;
     // Primera ejecución: solo registrar estado, sin inundar con el historial.
     if(!before){pSave_(snapshot);return;}
@@ -127,13 +127,18 @@ function revisarAvisos(){
       if(snapshot.daily[key]===day)return;
       snapshot.daily[key]=day;add(n,id,title,body,section,id+'-'+day);
     }
-    if(diaryToday&&turn&&turn!==before.turn)for(const n of P_NOMBRES)add(n,'D1','💌 Una nueva preguntita','Hay una nueva pregunta para ti, '+you(n)+'.','diario');
+    // Avisar una sola vez cuando se puede abrir la próxima pregunta, aunque la app esté cerrada.
+    if(turn&&turn!==before.turn&&(!before.turn||before.nextDiary!==before.turn))for(const n of P_NOMBRES)add(n,'D1','💌 Una nueva preguntita','Hay una nueva pregunta para ti, '+you(n)+'.','diario');
+    if(turn&&older&&answered.Marcos&&answered.Fany&&snapshot.nextDiary!==turn){
+      snapshot.nextDiary=turn;
+      for(const n of P_NOMBRES)add(n,'D1','💌 Una nueva preguntita','Ya podemos abrir la siguiente pregunta, '+you(n)+'.','diario','D1-'+turn);
+    }
     if(turn){
       for(const n of P_NOMBRES){
-        if(diaryToday&&answered[other(n)] && (turn!==before.turn||!before.answered[other(n)]))
+        if(answered[other(n)] && (turn!==before.turn||!before.answered?.[other(n)]))
           add(n,'D2','🌸 Un sobrecito te espera','Tu '+partner(n)+' ya cerró su sobre.','diario');
       }
-      if(answered.Marcos&&answered.Fany&&(turn!==before.turn||!before.answered.Marcos||!before.answered.Fany))
+      if(answered.Marcos&&answered.Fany&&(turn!==before.turn||!before.answered?.Marcos||!before.answered?.Fany))
         for(const n of P_NOMBRES)add(n,'D3','💌 Dos sobrecitos, un mismo amor','Ya podemos leer nuestras respuestas.','diario');
     }
     // Solo la muestra más reciente de cada persona por ciclo, sin avisos históricos al actualizar.
@@ -184,7 +189,7 @@ function revisarAvisos(){
         daily(n,'E3','☀️ Buenos días, '+you(n),'Que tengas un día precioso. ♡');
       if(pDue_(pSchedule_(day,n,'E4',1380,20,3,4),minute))
         daily(n,'E4','🌙 A mimir, '+you(n),'Que descanses bonito. ♡');
-      if((!diaryToday||!answered[n])&&pDue_(pSchedule_(day,n,'D4',1140,20,3,4),minute))
+      if(turn&&!answered[n]&&pDue_(pSchedule_(day,n,'D4',1140,20,3,4),minute))
         daily(n,'D4','🌸 Tu preguntita te espera','Cuando tengas un ratito, '+you(n)+'.','diario');
       if(date===1&&months>0&&clock>='13:30'&&clock<'15:00'){
         if(month===6)daily(n,'E2','❤️ Feliz aniversario','Otro año escribiendo su historia juntos.');

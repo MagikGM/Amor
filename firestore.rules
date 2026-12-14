@@ -551,10 +551,10 @@ service cloud.firestore {
         let d = request.resource.data;
         let o = resource.data;
         let turn = get(/databases/$(database)/documents/estado/diario).data;
-        return changed(['balance','lastDiary']) && d.lastDiary == turn.numero && d.lastDiary > o.lastDiary
+        return turn.ciclo == 2 && changed(['balance','lastDiary']) && d.lastDiary == turn.numero && d.lastDiary > o.lastDiary
           && d.balance == o.balance + 25
-          && exists(/databases/$(database)/documents/turnos/$(turn.turno)/entregas/Marcos)
-          && exists(/databases/$(database)/documents/turnos/$(turn.turno)/entregas/Fany);
+          && exists(/databases/$(database)/documents/turnosV2/$(turn.turno)/entregas/Marcos)
+          && exists(/databases/$(database)/documents/turnosV2/$(turn.turno)/entregas/Fany);
       }
       function buy() {
         let d = request.resource.data;
@@ -680,53 +680,76 @@ service cloud.firestore {
         ? !(i in o.usadas) && d.usadas == o.usadas.concat([i])
         : d.usadas == [i] && i != diarioIndice(o);
     }
-    function nuevoTurno(n) {
+    function nuevoTurno(n,orden) {
       let d = request.resource.data;
-      let target = /databases/$(database)/documents/turnos/$(d.turno);
-      return d.keys().hasOnly(['turno','numero','abierta','usadas'])
+      let target = /databases/$(database)/documents/turnosV2/$(d.turno);
+      return d.keys().hasOnly(['turno','numero','orden','ciclo','abierta','usadas'])
+        && d.ciclo == 2 && d.orden == orden
         && d.turno is string && d.turno.matches('[A-Za-z0-9]{20}')
         && d.numero == n && d.abierta == request.time
         && d.usadas is list && d.usadas.size() > 0 && d.usadas.size() <= 516
         && diarioIndice(d) is int && diarioIndice(d) >= 0 && diarioIndice(d) < 516
-        && !exists(target) && getAfter(target).data.numero == n && getAfter(target).data.abierta == request.time;
+        && !exists(target) && getAfter(target).data.numero == n
+        && getAfter(target).data.orden == orden && getAfter(target).data.abierta == request.time;
+    }
+    function dosRespuestas(id) {
+      return exists(/databases/$(database)/documents/turnosV2/$(id)/entregas/Marcos)
+        && exists(/databases/$(database)/documents/turnosV2/$(id)/entregas/Fany);
     }
     match /estado/diario {
       allow get: if esMiembro();
-      allow create: if esMiembro() && nuevoTurno(1) && request.resource.data.usadas.size() == 1;
-      allow update: if esMiembro() && nuevoTurno(resource.data.numero + 1)
-        && diaMexico(resource.data.abierta) < diaMexico(request.time)
-        && diarioHistorial(request.resource.data,resource.data);
+      allow create: if esMiembro() && nuevoTurno(1,1) && request.resource.data.usadas.size() == 1;
+      // Migración única: las pruebas anteriores quedan aisladas y no se pierde dinero.
+      allow update: if esMiembro() && (
+        (!('ciclo' in resource.data) && nuevoTurno(resource.data.numero + 1,1)
+          && request.resource.data.usadas.size() == 1)
+        || (resource.data.ciclo == 2 && nuevoTurno(resource.data.numero + 1,resource.data.orden + 1)
+          && diaMexico(resource.data.abierta) < diaMexico(request.time)
+          && dosRespuestas(resource.data.turno)
+          && diarioHistorial(request.resource.data,resource.data)));
     }
-    match /turnos/{id} {
+    match /turnosV2/{id} {
       allow read: if esMiembro();
       allow create: if esMiembro()
-        && request.resource.data.keys().hasOnly(['pregunta','numero','abierta'])
+        && request.resource.data.keys().hasOnly(['pregunta','numero','orden','abierta'])
         && request.resource.data.pregunta is string && request.resource.data.pregunta.size() > 0
         && request.resource.data.pregunta.size() <= 500
         && request.resource.data.abierta == request.time
+        && getAfter(control()).data.ciclo == 2
         && getAfter(control()).data.turno == id
-        && getAfter(control()).data.numero == request.resource.data.numero;
+        && getAfter(control()).data.numero == request.resource.data.numero
+        && getAfter(control()).data.orden == request.resource.data.orden;
 
       function miTurno(quien) {
-        return esMiembro() && perfil() == quien && get(control()).data.turno == id
-          && diaMexico(get(control()).data.abierta) == diaMexico(request.time);
+        return esMiembro() && perfil() == quien && get(control()).data.ciclo == 2
+          && get(control()).data.turno == id;
       }
       match /sobres/{quien} {
         allow get: if esMiembro() && quien in ['Marcos','Fany'] && (perfil() == quien ||
-          (exists(/databases/$(database)/documents/turnos/$(id)/sobres/$(perfil()))
-          && exists(/databases/$(database)/documents/turnos/$(id)/entregas/Marcos)
-          && exists(/databases/$(database)/documents/turnos/$(id)/entregas/Fany)));
+          (exists(/databases/$(database)/documents/turnosV2/$(id)/sobres/$(perfil()))
+          && dosRespuestas(id)));
         allow create: if miTurno(quien) && request.resource.data.keys().hasOnly(['respuesta'])
-          && (request.resource.data.respuesta == null || (request.resource.data.respuesta is string
-            && request.resource.data.respuesta.size() > 0 && request.resource.data.respuesta.size() <= 1600))
-          && getAfter(/databases/$(database)/documents/turnos/$(id)/entregas/$(quien)).data.cuando == request.time;
+          && request.resource.data.respuesta is string
+          && request.resource.data.respuesta.size() > 0 && request.resource.data.respuesta.size() <= 1600
+          && getAfter(/databases/$(database)/documents/turnosV2/$(id)/entregas/$(quien)).data.cuando == request.time;
       }
       match /entregas/{quien} {
         allow get: if esMiembro();
         allow create: if miTurno(quien) && request.resource.data.keys().hasOnly(['enviada','cuando'])
           && request.resource.data.enviada == true && request.resource.data.cuando == request.time
-          && getAfter(/databases/$(database)/documents/turnos/$(id)/sobres/$(quien)).data.keys().hasAll(['respuesta']);
+          && getAfter(/databases/$(database)/documents/turnosV2/$(id)/sobres/$(quien)).data.keys().hasAll(['respuesta']);
       }
+    }
+    // Diario anterior de solo lectura: ni clientes antiguos ni nuevas sesiones pueden modificarlo.
+    match /turnos/{id} {
+      allow read: if esMiembro();
+      match /sobres/{quien} {
+        allow get: if esMiembro() && quien in ['Marcos','Fany'] && (perfil() == quien ||
+          (exists(/databases/$(database)/documents/turnos/$(id)/sobres/$(perfil()))
+          && exists(/databases/$(database)/documents/turnos/$(id)/entregas/Marcos)
+          && exists(/databases/$(database)/documents/turnos/$(id)/entregas/Fany)));
+      }
+      match /entregas/{quien} { allow get: if esMiembro(); }
     }
     // Las pruebas anteriores se pueden consultar por fecha si se dejó algún sobre.
     match /preguntas/{dia} {

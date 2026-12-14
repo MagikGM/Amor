@@ -185,3 +185,11 @@ Verificación reproducible: con Node.js 22.13+ ejecutar `node scripts/verificar.
 ### 3.3.6 · Navegación
 
 Se recupera el botón Inicio del menú superior junto a Diario, Álbum, Citas, Juegos y Mundo. Se conserva el logo como acceso a Inicio y no se recupera el botón redundante dentro de los apartados.
+
+### 3.3.7 · Diario sin vencimiento (mecánica SumOne)
+
+**Publicar las reglas completas de `firestore.rules` antes de abrir el diario actualizado.** La primera entrada autenticada inicia una migración única al ciclo 2 (`turnosV2`): la numeración visible vuelve a Pregunta 1 y las pruebas anteriores quedan aisladas, en solo lectura. No es necesario borrar documentos de Firestore, ni se reinicia la cartera. El contador interno de recompensas continúa para evitar cobros duplicados. Si alguno había guardado una respuesta en el diario de prueba, permanece en la base anterior, pero ya no aparece en el diario nuevo.
+
+La pregunta pendiente no caduca y solo se puede entregar una respuesta real por persona. La siguiente se abre cuando los dos contestaron y se alcanzó el siguiente día de Ciudad de México (00:00); si completan una pregunta antigua, pueden recibir la siguiente en ese momento, sin acumular días perdidos. El servidor de reglas comprueba la fecha y ambos comprobantes. El cliente usa una transacción para impedir que dos teléfonos creen preguntas distintas. Los sobres permanecen privados hasta que ambos respondan.
+
+Actualizar `scripts/Avisos.gs` en el proyecto privado de notificaciones y guardar, conservando el activador de 15 minutos. D1 puede avisar que la siguiente pregunta está disponible mientras la app está cerrada; se crea al entrar al diario. No modificar el proyecto del álbum. Ejecutar `node scripts/verificar.mjs` para las pruebas locales de avance, fechas y migración. No hace falta eliminar ninguna colección.

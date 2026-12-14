@@ -62,7 +62,7 @@ function ensureDays() {
     const last=one('SELECT day FROM turnos ORDER BY day DESC LIMIT 1');
     if(!last || last.day>=today())return;
     const completed=one('SELECT count(*) AS n,max(enviado) AS last FROM sobres WHERE day=?',last.day);
-    if(completed.n===2 && completed.last<today())openTurn(today());
+    if(completed.n===2)openTurn(today());
   });
 }
 function diary(name,legacy=false) {
@@ -168,8 +168,8 @@ const server = http.createServer(async(req,res)=>{
       atomic(()=>{if(!one('SELECT day FROM turnos LIMIT 1'))openTurn(today());});
     } else if (path==='/api/answer') {
       ensureDays();
-      if (!one('SELECT day FROM turnos WHERE day=? AND day<=?',field(b.day,10),today())) fail(400,'Esa pregunta aún no está disponible.');
-      const body=b.skip===true ? null : field(b.body,1600);
+      if (one('SELECT day FROM turnos ORDER BY day DESC LIMIT 1')?.day!==field(b.day,10)) fail(400,'Esa pregunta aún no está disponible.');
+      const body=field(b.body,1600);
       if (!run('INSERT OR IGNORE INTO sobres VALUES(?,?,?,?)',b.day,name,body,today()).changes) fail(409,'Ya guardaste tu respuesta.');
     } else if (path==='/api/plans') {
       run('INSERT INTO plans(title) VALUES(?)',field(b.title,100));

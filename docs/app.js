@@ -150,8 +150,9 @@ function entry(d){
   const opened=d.mine || revealed.has(d.day);
   if(!opened) return diaryHeading('<button class="primary" data-open="'+d.day+'">Dar vuelta a la tarjeta ♡</button>');
   const title=diaryHeading('<h3>'+esc(d.question)+'</h3>');
+  if(!d.mine&&d.day!==state.days[0]?.day)return title+'<p class="quiet">Pregunta anterior cerrada.</p>';
   if(!d.mine) return title+(d.partner?'<p class="quiet">Ya hay un sobre esperándote.</p>':'')+
-    '<form data-answer="'+d.day+'"><label>Tu respuesta<textarea name="body" maxlength="1600" required></textarea></label><div class="group"><button class="primary">Cerrar mi sobre</button><button class="secondary" type="button" data-skip="'+d.day+'">Prefiero pasarla</button></div></form>';
+    '<form data-answer="'+d.day+'"><label>Tu respuesta<textarea name="body" maxlength="1600" required></textarea></label><div class="group"><button class="primary">Cerrar mi sobre</button></div></form>';
   return title+d.answers.map(a=>'<p class="entry"><b>'+esc(a.name)+'</b><br>'+esc(a.body??'Prefiero pasar esta pregunta.')+'</p>').join('')+
     (d.partner?'':'<p class="quiet">Tu sobre está guardado. Podremos abrirlo cuando llegue la otra respuesta.</p>');
 }
