@@ -145,3 +145,6 @@ La tienda agrupa los artículos por familia de mueble y accesorios con el númer
 
 ### 2.9.4
 Sin intervalo mínimo entre cobros de minijuegos progresivos. Se mantienen la transacción de cartera, la validación del siguiente nivel, el importe exacto y la prevención de cobros duplicados. El regalo y el reto conservan sus tiempos de espera. Publicar las reglas completas actualizadas; no se requiere cambiar Avisos.gs.
+
+### 2.9.5
+El reinicio único de prueba también elimina los documentos de control `juegos/probable` y `juegos/prefieres` dentro del mismo lote. Ambos vuelven a la primera ronda al empezar; las respuestas históricas de las rondas abandonadas permanecen en Firestore pero no se muestran ni se reutilizan (las nuevas rondas tienen IDs nuevos). Los seis minijuegos ya se reinician al borrar la cartera y sus niveles. El diario, dibujos, álbum y citas se conservan. El marcador sigue limitando el reinicio a una única vez por Marcos. Publicar reglas completas antes de usarlo.
