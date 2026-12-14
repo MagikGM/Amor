@@ -68,7 +68,7 @@ export function startArcade({id,level:n,board,progress,win,lose,status,onEnd=()=
  listen(svg,'pointermove',e=>{pointer(e);if(down)move(px,py);});
  listen(svg,'pointerup',()=>{down=false;release();});listen(svg,'pointercancel',()=>{down=false;release();});
  function control(label,key){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='left'?'Izquierda':key==='right'?'Derecha':key==='up'?'Saltar':key==='gas'?'Acelerar':'Frenar');const on=e=>{e.preventDefault();keys.add(key);if(key==='up')press(px,py);b.setPointerCapture?.(e.pointerId);};listen(b,'pointerdown',on);for(const e of ['pointerup','pointercancel','lostpointercapture'])listen(b,e,()=>keys.delete(key));controls.append(b);}
- const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',' ':'up',ArrowDown:'brake',d:'gas',a:'brake'};
+ const map=id==='drive'?{ArrowLeft:'brake',ArrowRight:'gas',ArrowUp:'gas',' ':'gas',ArrowDown:'brake',d:'gas',a:'brake'}:{ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',' ':'up',ArrowDown:'brake',d:'gas',a:'brake'};
  listen(svg,'keydown',e=>{if(map[e.key]){e.preventDefault();keys.add(map[e.key]);if(map[e.key]==='up'&&!e.repeat)press(px,py);}});listen(svg,'keyup',e=>keys.delete(map[e.key]));listen(svg,'blur',()=>keys.clear());
  function steer(x,dt,speed=210){return clamp(keys.has('left')?x-speed*dt:keys.has('right')?x+speed*dt:down?x+clamp(px-x,-speed*dt,speed*dt):x,18,342);}
  let render=()=>{},step=()=>{},press=()=>{},move=()=>{},release=()=>{};
@@ -93,7 +93,7 @@ export function startArcade({id,level:n,board,progress,win,lose,status,onEnd=()=
   step=dt=>{status.textContent=Math.max(0,Math.ceil(limit-elapsed))+' s';if(elapsed>limit)end(false);};progress(cells.filter(v=>v===target).length,goal,'Colores');
  }else if(id==='sky'){
   let x=180,y=350,vx=0,vy=-550,cam=0,highest=350,nextY=310,lastX=180,index=0,platforms=[],shield=0,boostTime=0;
-  const make=()=>{const depth=Math.max(0,(350-nextY)/72),safe=index%4===0||index<4;const type=safe?'normal':Math.random()<Math.min(.28,.05+depth*.0015)?'danger':pick(['normal','normal','normal','spring','shield','rocket','moving']);lastX=clamp(lastX+rand(-105,105),48,312);platforms.push({x:index===0?180:lastX,y:nextY,type,phase:rand(0,6),base:lastX});nextY-=rand(59,76);index++;};
+  const make=()=>{const depth=Math.max(0,(350-nextY)/72),safe=index%4===0||index<4;const type=safe?'normal':Math.random()<Math.min(.28,.05+depth*.0015)?'danger':pick(['normal','normal','normal','spring','shield','rocket','moving']);lastX=index===0?180:clamp(lastX+rand(-105,105),48,312);platforms.push({x:lastX,y:nextY,type,phase:rand(0,6),base:lastX});nextY-=rand(59,76);index++;};
   while(nextY>-500)make();control('◀','left');control('▶','right');
   step=dt=>{const target=keys.has('left')?-300:keys.has('right')?300:down?clamp((px-x)*8,-300,300):0;vx+=(target-vx)*Math.min(1,dt*12);x=(x+vx*dt+W)%W;shield=Math.max(0,shield-dt);boostTime=Math.max(0,boostTime-dt);const old=y;vy+=850*dt;y+=vy*dt;
    for(const p of platforms)if(p.type==='moving')p.x=clamp(p.base+Math.sin(elapsed*2+p.phase)*46,40,320);
