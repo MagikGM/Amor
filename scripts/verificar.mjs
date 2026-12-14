@@ -26,7 +26,9 @@ for(const [,path] of html.matchAll(/(?:src|href)="([^"#]+)"/g)){
  assert(existsSync(join(root,'docs',path.split('?')[0])),path);
  if(path.includes('?v='))assert.equal(path.split('?v=')[1],version,path);
 }
-assert.equal((html.match(/data-go="inicio"/g)||[]).length,1,'Solo el logo del encabezado navega a Inicio');
+assert.equal((html.match(/data-go="inicio"/g)||[]).length,2,'Logo y botón Inicio del encabezado');
+assert.equal((html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0].match(/data-go="inicio"/g)||[]).length,1,'Inicio debe estar en el menú superior');
+assert(!/<section\b[^>]*id="inside"[^>]*>[\s\S]*?data-go="inicio"/.test(html),'Sin botón Inicio dentro de los apartados');
 const manifest=JSON.parse(read('docs/manifest.webmanifest'));
 for(const icon of manifest.icons){
  const file=join(root,'docs',icon.src.split('?')[0]);assert(existsSync(file),icon.src);

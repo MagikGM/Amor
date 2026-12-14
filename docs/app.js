@@ -207,7 +207,7 @@ function render(){
   $('menuProfile').textContent=state?(state.name==='Marcos'?'🥑 Marcos · Pollito':'🌟 Fany · Pollita'):'Nuestro rinconcito';
   document.body.dataset.section=view;
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
-  for(const btn of document.querySelectorAll('header [data-go]')) {
+  for(const btn of document.querySelectorAll('nav button[data-go]')) {
     if(btn.dataset.go===view) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
   }
   if(view==='inicio'){

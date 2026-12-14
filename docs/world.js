@@ -1,10 +1,10 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.5';
-import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.5';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.5';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.5';
-import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.5';
+import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.6';
+import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.6';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.6';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.6';
+import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.6';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,7 +15,7 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.5';
+import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.6';
 const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds.filter(id=>!endlessIds.includes(id))];
 export const prizeFor=(n,id)=>id==='volley'?20+8*n:5+2*n;
 export async function claimEndless(id,score,run){

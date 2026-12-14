@@ -181,3 +181,7 @@ Se revisaron 516 preguntas y se sustituyeron 83 de temática demasiado similar s
 Se retiran los botones redundantes de Inicio del encabezado y de los apartados: el logo vuelve a Inicio. Nuestro mundito conserva su salida porque usa pantalla completa. Los controles de los módulos conservan su propio estado de bloqueo; los temporizadores visuales evitan trabajo en segundo plano. Se unifican las versiones de importaciones locales y se distinguen las etiquetas de variantes del catálogo sin cambiar IDs, precios ni diseños. No requiere publicar reglas nuevas ni Apps Script.
 
 Verificación reproducible: con Node.js 22.13+ ejecutar `node scripts/verificar.mjs` desde la raíz. Comprueba sintaxis, referencias de archivos y versiones, preguntas sin duplicados, precios del catálogo contra las reglas y los iconos. Las pruebas no sustituyen las pruebas con dos cuentas reales y la publicación de Firestore/Drive/FCM.
+
+### 3.3.6 · Navegación
+
+Se recupera el botón Inicio del menú superior junto a Diario, Álbum, Citas, Juegos y Mundo. Se conserva el logo como acceso a Inicio y no se recupera el botón redundante dentro de los apartados.
