@@ -486,3 +486,32 @@ button{transition-property:background-color,color,border-color,box-shadow,opacit
 
 /* Inventario por categorías y reinicio discreto de pruebas. */
 .worldReset{margin-top:36px;padding:12px 4px;border-top:1px solid #e7d8c7;color:#927e70;font-size:12px}.worldReset summary{cursor:pointer}.worldReset button{color:#975b58;font-size:12px}.worldItem>small:last-child{font-size:10px;line-height:1.15;color:#8d7565}.worldChips{scroll-snap-type:x proximity}.worldChips button{scroll-snap-align:start}
+
+/* 2.9.1: metas visuales, estados de cobro y temporizadores. */
+.rewardSummary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:#e8efd9;border:1px solid #b4c6a1;border-radius:12px;color:#536a46;margin-bottom:8px;font-size:13px}
+.rewardPill{font-size:11px;color:#637952;text-align:right}
+.rewardList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:8px 0 12px}
+.rewardCard{display:flex;flex-direction:column;gap:6px;padding:10px;background:#fff8ea;border:1px solid #d9c4ab;border-radius:14px;box-shadow:0 2px 0 #dfcdb850;min-width:0}
+.rewardCard[data-state="ready"]{background:#f2f7e8;border-color:#afc498}
+.rewardCard[data-state="claimed"]{background:#f4efe7;border-color:#d6c9b8;color:#8a796a}
+.rewardHeader{display:flex;align-items:center;gap:7px;min-height:30px}
+.rewardIcon{width:29px;height:29px;flex:none}.rewardIcon svg{width:100%;height:100%}
+.rewardHeader>strong{font-size:13px;line-height:1.2;flex:1;min-width:0}
+.rewardHeader .worldCoin{margin-left:auto;gap:2px}.rewardHeader .worldCoin svg{width:20px;height:20px}.rewardHeader .worldCoin strong{font-size:13px}
+.rewardLine{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#7a6555;font-size:11px;font-variant-numeric:tabular-nums}
+.rewardLine b{color:#65513f;white-space:nowrap}
+.rewardProgress{height:10px;overflow:hidden;background:#e9ddcb;border:1px solid #c7b49d;border-radius:20px;min-width:0}
+.rewardProgress i{display:block;height:100%;border-radius:20px;background:#a9c18e;box-shadow:inset 0 2px 0 #fff6;transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.rewardClockBar i{background:#c1addd}.rewardCard[data-state="claimed"] .rewardProgress i{background:#bdb1a2}
+.rewardCard>button,.rewardButtons button{font-size:12px;min-height:36px;padding:6px 8px}
+.rewardAction{width:100%;margin-top:3px}
+.rewardCard[data-state="ready"] .primary{background:#a8c78f;color:#354e2f;border-color:#88a974}
+.rewardCard button:disabled{opacity:1;background:#efe6d8;color:#8a7766;border-color:#d7c8b5;cursor:default}
+.rewardButtons{display:flex;gap:5px;margin-top:3px}.rewardButtons button:first-child{flex:1}
+.rewardMuted{font-size:11px;color:#917a69}.rewardSectionTitle{font-size:14px;margin:12px 0 5px}
+.rewardLevel{max-width:420px;margin:10px auto;text-align:center}.rewardCat{width:112px;height:112px;align-self:center}.rewardCat svg{width:100%;height:100%}.rewardLevel h3{margin:0;font-size:17px}.rewardLevel>strong{font-size:12px}
+.worldNavButton{position:relative}.worldNavButton .rewardNavBadge{position:absolute;right:2px;top:2px;border:1px solid #fff7ec;background:#dca095;color:#553c36;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:12px;font-size:10px;font-weight:800;box-shadow:0 1px 3px #60463830}
+.worldGift .rewardGiftTime{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font-size:10px;font-weight:700;white-space:nowrap;background:#fff8e9e8;border:1px solid #c9ae94;border-radius:8px;padding:3px 5px;color:#705643;pointer-events:none}
+.worldLevel:has(+ .worldGift){top:calc(138px + env(safe-area-inset-top,0px))}.worldGift:not(.worldGiftReady)~.worldLevel{top:calc(138px + env(safe-area-inset-top,0px))}
+.gameGoal{display:grid;gap:5px;margin:8px 0 12px;background:#fff7e9;border:1px solid #dbc6ae;border-radius:12px;padding:9px;color:#735e4c}.gameGoal small{font-size:12px}.gameGoal button{min-height:36px}.gameGoal[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.rewardProgress i{transition:none}}
