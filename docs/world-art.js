@@ -29,7 +29,8 @@ function material(i,c,shape){
   size=96;
   defs='<radialGradient id="'+id+'neb"><stop stop-color="#f5b9ff" stop-opacity=".92"/><stop offset=".35" stop-color="#a675e1" stop-opacity=".82"/><stop offset="1" stop-color="#442a88" stop-opacity="0"/></radialGradient><radialGradient id="'+id+'blue"><stop stop-color="#9bf4fa" stop-opacity=".9"/><stop offset=".35" stop-color="#659acf" stop-opacity=".75"/><stop offset="1" stop-color="#273879" stop-opacity="0"/></radialGradient><linearGradient id="'+grad+'" x2="1" y2="1"><stop stop-color="#272047"/><stop offset=".5" stop-color="#4d397f"/><stop offset="1" stop-color="#202e55"/></linearGradient>';
   const stars=Array.from({length:26},(_,k)=>{const x=(k*37+13)%96,y=(k*53+7)%96;return '<circle cx="'+x+'" cy="'+y+'" r="'+(k%5===0?1.2:.48)+'" fill="'+(k%3===0?'#d9c6ff':'#f6f6ff')+'"/>';}).join('');
-  body='<g>'+ '<rect width="96" height="96" fill="url(#'+grad+')"/><g>'+[-96,0,96].map(x=>[-96,0,96].map(y=>'<g transform="translate('+x+' '+y+')"><ellipse cx="24" cy="30" rx="48" ry="23" transform="rotate(-32 24 30)" fill="url(#'+id+'neb)"/><ellipse cx="75" cy="70" rx="47" ry="25" transform="rotate(-32 75 70)" fill="url(#'+id+'blue)"/><path d="M-10 76Q38 29 110 11" stroke="#e6c4ff" stroke-width="6" opacity=".17" fill="none"/>'+stars+'</g>').join('')).join('')+anim('transform','translate','0 0;-96 -96','26s')+'</g><g>'+sparkle(20,18,3)+sparkle(72,51,2.4)+sparkle(46,83,1.7)+shimmer('.25;1;.3','4s')+'</g></g>';
+  defs+='<g id="'+id+'tile"><ellipse cx="24" cy="30" rx="48" ry="23" transform="rotate(-32 24 30)" fill="url(#'+id+'neb)"/><ellipse cx="75" cy="70" rx="47" ry="25" transform="rotate(-32 75 70)" fill="url(#'+id+'blue)"/><path d="M-10 76Q38 29 110 11" stroke="#e6c4ff" stroke-width="6" opacity=".17" fill="none"/>'+stars+'</g>';
+  body='<rect width="96" height="96" fill="url(#'+grad+')"/><g>'+[-96,0,96,192].map(x=>[-96,0,96,192].map(y=>'<use href="#'+id+'tile" x="'+x+'" y="'+y+'"/>').join('')).join('')+anim('transform','translate','0 0;-96 -96','26s')+'</g><g>'+sparkle(20,18,3)+sparkle(72,51,2.4)+sparkle(46,83,1.7)+shimmer('.25;1;.3','4s')+'</g>';
  }else if(tier==='gold'){
   size=60;defs='<linearGradient id="'+grad+'" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#986128"/><stop offset=".18" stop-color="#f9dd84"/><stop offset=".35" stop-color="#fff5c3"/><stop offset=".52" stop-color="#c99541"/><stop offset=".78" stop-color="#f1cf72"/><stop offset="1" stop-color="#97612e"/></linearGradient>';
   body='<rect width="60" height="60" fill="url(#'+grad+')"/><g fill="none" stroke="#fff3bc" stroke-width=".6" opacity=".6"><path d="M0 15 15 0 30 15 15 30ZM30 45 45 30 60 45 45 60ZM0 45 15 30 30 45 15 60ZM30 15 45 0 60 15 45 30Z"/></g><g opacity=".65"><path d="M-60 60 0 0H12L-48 60ZM0 60 60 0H72L12 60Z" fill="#fffbe4"/>'+anim('transform','translate','-60 0;60 0;60 0','5s')+'</g>'+sparkle(14,14,2)+sparkle(44,44,2);
@@ -38,17 +39,16 @@ function material(i,c,shape){
   body='<rect width="48" height="48" fill="url(#'+grad+')"/><path d="M0 0 24 12 48 0 36 24 48 48 24 36 0 48 12 24Z" fill="#f5ffff" opacity=".35"/><path d="M0 0 48 48M48 0 0 48M24 12 36 24 24 36 12 24Z" fill="none" stroke="#f5ffff" stroke-width=".8" opacity=".8"/><g>'+sparkle(12,13,3)+sparkle(37,36,2)+shimmer('.2;1;.2','3.7s')+'</g>';
  }else{
   const theme=themeOf(i);
-  let tex=fabrics.has(shape)?'<path d="M0 2H20M0 7H20M0 12H20M0 17H20M2 0V20M7 0V20M12 0V20M17 0V20" stroke="#fff8e4" stroke-width=".55" opacity=".38"/>':wood.has(shape)?'<path d="M0 3Q8 0 20 3M0 9Q12 13 20 9M0 16Q8 13 20 16" stroke="'+dark+'" opacity=".6" fill="none" stroke-width=".65"/>':'<path d="M0 20 20 0M-10 20 10 0M10 20 30 0" stroke="#fff" opacity=".18" stroke-width=".7"/>';
+  let tex=fabrics.has(shape)||shape==='accessory'?'<path d="M0 2H20M0 7H20M0 12H20M0 17H20M2 0V20M7 0V20M12 0V20M17 0V20" stroke="#fff8e4" stroke-width=".55" opacity=".38"/>':wood.has(shape)?'<path d="M0 3Q8 0 20 3M0 9Q12 13 20 9M0 16Q8 13 20 16" stroke="'+dark+'" opacity=".6" fill="none" stroke-width=".65"/>':'<path d="M0 20 20 0M-10 20 10 0M10 20 30 0" stroke="#fff" opacity=".18" stroke-width=".7"/>';
   if(theme==='ocean')tex='<g fill="none" stroke="#e6ffff" stroke-width="1" opacity=".72"><path d="M-10 5Q-5 0 0 5T10 5T20 5T30 5M-10 15Q-5 10 0 15T10 15T20 15T30 15"/>'+anim('transform','translate','0 0;10 0;0 0','5s')+'</g>';
   if(theme==='forest')tex='<path d="M3 17Q2 5 13 4Q17 14 3 17M3 17l10-13" fill="#dce6b0" stroke="#789365" stroke-width=".6" opacity=".65"/>';
   if(theme==='noir')tex='<g fill="#f0e4ca" opacity=".75">'+sparkle(5,5,1.8)+sparkle(15,15,1.3)+shimmer('.35;.9;.35','5s')+'</g>';
   if(theme==='candy')tex='<circle cx="5" cy="5" r="2.6" fill="#fff3d8" opacity=".65"/><circle cx="15" cy="15" r="2.6" fill="#c7d9ed" opacity=".75"/>';
-  if(tier==='premium')tex+='<path d="M0 10 10 0 20 10 10 20Z" fill="none" stroke="#fff2d4" opacity=".6" stroke-width=".8"/>';
+  if(tier==='premium')tex+='<g><path d="M0 10 10 0 20 10 10 20Z" fill="none" stroke="#fff2d4" opacity=".6" stroke-width=".8"/>'+shimmer('.5;1;.5','5s')+'</g>';
   body='<rect width="20" height="20" fill="url(#'+grad+')"/>'+tex;
  }
  // objectBoundingBox makes the finish occupy the actual colored material, not a halo around it.
  const coord=shape==='costume'||shape==='accessory'?'objectBoundingBox':'userSpaceOnUse';
- if(!special&&tier==='basic')return {defs,fill:'url(#'+grad+')',texture:'',tier};
  return {defs:defs+'<pattern id="'+p+'" patternUnits="'+coord+'" width="'+(coord==='objectBoundingBox'?1:size)+'" height="'+(coord==='objectBoundingBox'?1:size)+'" viewBox="0 0 '+size+' '+size+'">'+body+'</pattern>',fill:'url(#'+p+')',tier};
 }
 function finishMaterial(markup,i,c,shape){
@@ -176,9 +176,12 @@ export function art(shape,color='#e5c5a9',pattern='plain',item=null){
  let model=shapes[shape]||shapes.swatch;
  if(item?.id==='invernadero')model='<path d="M8 70V30Q8 8 40 5Q72 8 72 30V70Z" fill="'+c+'"/><path d="M14 32Q14 13 40 11Q66 13 66 32V64H14Z" fill="#cfece4"/><path d="M40 11V65M14 35H66M24 15V64M56 15V64" stroke="#90b8a4" fill="none" stroke-width="1.8"/><g fill="#8bae77" stroke-width="1.2"><path d="M20 56Q10 43 22 41Q31 45 24 56M54 56Q43 39 56 39Q67 45 60 56"/><path d="M18 55H29L27 65H20ZM52 55H63L61 65H54Z" fill="#c49b7e"/></g><rect x="33" y="41" width="14" height="29" rx="2" fill="#e8f4e8"/><circle cx="44" cy="56" r="1.8" fill="#b79762"/>';
  if(item?.id==='carrusel')model='<ellipse cx="40" cy="67" rx="34" ry="8" fill="'+c+'"/><path d="M6 27 40 5 74 27Q57 39 40 27Q23 39 6 27Z" fill="'+c+'"/><path d="M40 5 29 27M40 5 51 27" stroke="#fff3c3" fill="none"/><path d="M40 31V65" stroke="#e4bc63" stroke-width="5"/><g>'+anim('transform','translate','-5 0;5 0;-5 0','4s')+'<path d="M20 29V51M58 29V54" stroke="#ceaa59" stroke-width="2.4"/><path d="M10 52Q17 44 24 48L30 42 34 49 30 58H12Z" fill="#eab5bd"/><path d="M48 54Q55 46 62 50L68 44 72 51 68 60H50Z" fill="#b7cce6"/></g><circle cx="40" cy="5" r="3" fill="#fff0b4"/>';
+ if(shape==='aurora')model='<rect x="5" y="6" width="70" height="65" rx="14" fill="'+c+'"/><g stroke="none"><path d="M7 53Q26 1 44 31T73 16V36Q56 69 40 45T7 66Z" fill="#8fe6d2" opacity=".78"/><path d="M7 42Q24 9 43 35T73 13V26Q55 53 43 42T7 51Z" fill="#dbb7fa" opacity=".78"/>'+anim('transform','translate','0 0;0 -4;0 0','6s')+'</g><g>'+sparkle(15,15,2.5)+sparkle(56,17,2)+sparkle(61,57,3)+shimmer('.35;1;.35','4s')+'</g>';
+ if(item?.id==='arbol')model='<path d="M39 73V33M39 49 21 29M40 45 60 25" stroke="#9c7150" stroke-width="8" fill="none"/><g fill="'+c+'"><circle cx="25" cy="29" r="19"/><circle cx="49" cy="23" r="21"/><circle cx="57" cy="42" r="16"/></g><g fill="#fff1b1" stroke="#b48b46" stroke-width=".8">'+[ [20,24],[47,11],[58,35],[37,37],[23,45] ].map(([x,y])=>'<path d="M'+x+' '+(y-5)+'l2 3 5 1-4 3 1 4-4-2-4 2 1-4-4-3 5-1Z"/>').join('')+shimmer('.55;1;.55','3.5s')+'</g>';
  const materialized=finishMaterial(model,item,c,shape);
+ const activity=shape==='clock'?'<g stroke="#977c67" stroke-width="1.4"><path d="M40 39V23" />'+anim('transform','rotate','0 40 39;360 40 39','60s')+'</g>':shape==='lamp'?'<g stroke="none" opacity=".45"><path d="M19 40H61L70 66H10Z" fill="#ffe9a3"/>'+shimmer('.18;.48;.18','4s')+'</g>':shape==='plant'?'<g fill="#d0e2a6" stroke="#76965f" stroke-width="1"><path d="M41 40Q31 15 36 9Q48 17 41 40"/>'+anim('transform','rotate','-3 41 42;3 41 42;-3 41 42','4s')+'</g>':'';
  const fx=materialized.tier==='cosmic'?'<g>'+sparkle(10,13,2.7)+sparkle(69,20,2)+sparkle(63,65,2.5)+shimmer('.15;1;.15','4s')+'</g>':materialized.tier==='gold'||materialized.tier==='crystal'?'<g>'+sparkle(15,18,2.8)+sparkle(64,56,2.4)+shimmer('.2;1;.2','3.5s')+'</g>':'';
- return '<svg viewBox="0 0 80 80" aria-hidden="true" class="pollArt material-'+materialized.tier+'"><defs>'+materialized.defs+'</defs><g stroke="'+ink+'" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="40" cy="73" rx="29" ry="4" fill="#6c5050" opacity=".10" stroke="none"/>'+materialized.body+(lineDetails[shape]||'')+(richDetails[shape]||'')+patterned+shine+fx+'</g></svg>';
+ return '<svg viewBox="0 0 80 80" aria-hidden="true" class="pollArt material-'+materialized.tier+'"><defs>'+materialized.defs+'</defs><g stroke="'+ink+'" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="40" cy="73" rx="29" ry="4" fill="#6c5050" opacity=".10" stroke="none"/>'+materialized.body+(item?.id==='invernadero'||item?.id==='carrusel'||shape==='aurora'?'':(lineDetails[shape]||'')+(richDetails[shape]||'')+patterned+shine+activity)+fx+'</g></svg>';
 }
 
 const fruitShapes={
@@ -228,6 +231,11 @@ export function motif(pattern){
  const paths={heart:'<path d="M12 10Q4 2 3 10q0 6 9 11 9-5 9-11Q20 2 12 10Z"/>',leaf:'<path d="M5 19Q2 5 20 4Q22 18 5 19M5 19 16 9" fill="none" stroke="white" stroke-width="2"/>',cloud:'<path d="M3 15Q1 10 7 10Q8 3 15 7Q20 6 22 14Q26 19 18 20H7Q2 20 3 15Z"/>',star:'<path d="m12 2 3 7 8 1-6 5 2 8-7-5-7 5 2-8-6-5 8-1Z"/>',flower:'<path d="M12 8Q3 1 5 10Q-1 14 7 16Q7 25 12 18Q17 25 17 16Q25 14 19 10Q21 1 12 8Z"/>',wave:'<path d="M0 9Q6 2 12 9T24 9M0 17Q6 10 12 17T24 17" fill="none" stroke="white" stroke-width="2"/>'};
  if(!paths[pattern])return '';
  return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="-5 -5 34 34"><g fill="white" opacity=".37">'+paths[pattern]+'</g></svg>')+'")';
+}
+export function roomFinish(i){
+ if(!i?.id)return '';
+ const m=material(i,i.color,'swatch');
+ return '<svg class="worldSurfaceArt" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+m.defs+'</defs><rect width="360" height="180" fill="'+m.fill+'"/></svg>';
 }
 export function itemArt(i,color=null){return i.type==='costume'?catArt(i):i.type==='accessory'?catArt(null,i):art(i.shape,color||i.color,i.pattern,i);}
 export function coinArt(style='gold'){
