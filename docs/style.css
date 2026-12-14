@@ -662,3 +662,24 @@ body:not([data-section="mundo"]) .primary{background-image:linear-gradient(145de
  .worldFunTile:active .worldCollectionArt{transform:scale(.93)}
  .worldCategoryEnter .worldFunGrid,.worldCategoryEnter .worldCareActions,.worldCategoryEnter .worldZoneGrid{animation:world-category-in .22s ease-out both}
 }
+
+/* Vida compartida 3.3 */
+.lifeSky,.lifeLight{position:absolute;inset:0;pointer-events:none}.lifeSky{z-index:2;overflow:hidden;opacity:.8}.lifeSky svg{width:100%;height:100%;display:block}.lifeLight{z-index:90;transition:background 2s ease;background:transparent}
+.worldScene[data-phase="night"] .lifeLight{background:linear-gradient(#34376142,#3f456b2b)}.worldScene[data-phase="dawn"] .lifeLight{background:linear-gradient(#f3bb8540,transparent)}.worldScene[data-phase="dusk"] .lifeLight{background:linear-gradient(#df9b9155,#e5b37f20)}
+.worldScene[data-phase="night"] .worldScenery{filter:brightness(.69) saturate(.8)}.worldScene[data-phase="night"] .lifeSky{opacity:1}
+.worldGame .worldPet{transition:left .85s cubic-bezier(.2,.7,.2,1),top .85s cubic-bezier(.2,.7,.2,1)}
+.worldGame .worldPet.lifeWalking svg{animation:life-walk .23s ease-in-out infinite alternate}
+.worldGame .worldPet.lifeTrick svg{animation:life-trick .8s ease-in-out}
+.worldPet[data-ill="true"] svg{filter:saturate(.58)}.lifeSick{position:absolute;z-index:118;top:46%;left:69%;color:#9f4654;background:#fff4e4;border:1px solid #d6a0a8;border-radius:50%;width:33px;height:33px;font-size:22px;line-height:1}
+.lifeHealth{display:flex;align-items:center;flex-wrap:wrap;gap:7px;border:1px solid #ddb2b0;background:#fbe9dd;padding:8px;border-radius:14px;margin-bottom:8px}.lifeHealth small{flex-basis:100%;font-size:11px}
+.lifeRain{animation:life-rain 1.4s linear infinite}.lifeSnow{animation:life-snow 3s linear infinite}.lifeStar{animation:life-twinkle 3s ease-in-out infinite alternate}.lifeStar:nth-child(3n){animation-delay:-1.5s}
+.lifeSeason{display:block;padding:7px 10px;margin:8px 0;background:linear-gradient(135deg,#f5e0c7,#e4e9d6);border:1px solid #ceb9a0;border-radius:12px;text-align:center}
+.lifeCard{min-width:0;overflow-wrap:anywhere}.lifeCard .worldItemArt{width:74px;height:74px}.lifeGrid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))!important}.lifeCard small{font-size:11px}.lifeProgress{position:relative;width:100%;height:18px;background:#e8dfd0;border-radius:8px;overflow:hidden;margin-top:3px}.lifeProgress i{position:absolute;inset:0 auto 0 0;background:#b0ca99;border-radius:8px;transition:width .25s}.lifeProgress span{position:relative;display:block;text-align:center;font-size:10px;line-height:18px;color:#5a4a3d}
+.lifeChips{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.lifeChips button{flex:none}
+.worldGame .worldBottomNav .worldNavButton{min-width:0;flex:1;padding-inline:2px}.worldGame .worldBottomNav .worldNavButton span{font-size:clamp(9px,2.4vw,12px)}
+@keyframes life-walk{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
+@keyframes life-trick{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-18px) rotate(12deg)}}
+@keyframes life-rain{from{transform:translate(8px,-24px);opacity:0}20%{opacity:.85}to{transform:translate(-12px,42px);opacity:0}}
+@keyframes life-snow{from{transform:translate(0,-20px);opacity:0}25%{opacity:1}to{transform:translate(12px,50px);opacity:0}}
+@keyframes life-twinkle{from{opacity:.25}to{opacity:.95}}
+@media(prefers-reduced-motion:reduce){.lifeRain,.lifeSnow,.lifeStar,.worldGame .worldPet.lifeWalking svg,.worldGame .worldPet.lifeTrick svg{animation:none!important}.worldGame .worldPet{transition:none!important}}
