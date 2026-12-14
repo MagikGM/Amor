@@ -69,7 +69,7 @@ function progressGame(host,id,parentValid){
  let active=true,level=1,ready=false,busy=false,won=false,locked=false,token=0,timers=[],interval=null,score=0,deadline=0,wallet=null,walletLoaded=false,goal=1;
  const valid=()=>active&&parentValid(),panel=$el('article',null,'gamePanel miniPanel'),heading=$el('h3','Cargando nuestro progreso…'),status=$el('p','','gameFeedback'),board=$el('div',null,'miniGrid progressiveGrid'),row=$el('div',null,'group');
  const goalBox=$el('div',null,'gameGoal');
- function updateGoal(n=score,total=goal,label='Meta'){goalBox.replaceChildren($el('small',label+' · '+Math.min(n,total)+'/'+total),progressBar(label,n,total));}
+ function updateGoal(n=score,total=goal,label='Meta'){const v=Math.max(0,Math.min(n,total));let caption=goalBox.firstElementChild,bar=goalBox.lastElementChild;if(!caption||caption===bar){caption=$el('small');bar=progressBar(label,v,total);goalBox.replaceChildren(caption,bar);}caption.textContent=label+' · '+v+'/'+total;bar.setAttribute('aria-label',label);bar.setAttribute('aria-valuemax',String(total));bar.setAttribute('aria-valuenow',String(v));bar.firstElementChild.style.width=100*v/Math.max(1,total)+'%';}
  function updateClaim(){
   if(!valid()||!won)return;
   const already=walletLoaded&&wallet&&(wallet.levels?.[id]||0)>=level,wait=rewardTime(wallet?.progressAt,10/3600);
@@ -143,7 +143,7 @@ function roundGame(host,db,name,type,parentValid){
     const next=btn('Siguiente preguntita →','primary',advance);next.disabled=busy;const paid=walletLoaded&&wallet&&(wallet[type==='probable'?'lastProbable':'lastPrefieres']||0)>=round.numero;const reward=btn(paid?'✓ Cobrado':!walletLoaded?'Consultando…':!wallet?'Primero abre nuestro mundo':'Cobrar $12','secondary',async()=>{
       if(!valid()||busy||paid||!walletLoaded||!wallet)return;busy=true;reward.disabled=true;next.disabled=true;
       try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity(type,round.ronda);if(valid())reward.textContent='¡$12 compartidos!';}
-      catch(e){if(valid())reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message||'No se pudo cobrar';}
+      catch(e){if(valid())error=e.code==='permission-denied'?'No se pudo cobrar. Revisa las reglas de Firebase.':e.message||'No se pudo cobrar';}
       finally{busy=false;if(valid())draw();}
     });reward.disabled=busy||paid||!walletLoaded||!wallet;
     panel.append(results,reward,next);
