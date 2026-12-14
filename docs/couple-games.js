@@ -70,7 +70,7 @@ function progressGame(host,id,parentValid){
  const icons=['🥑','🍓','⭐','🍇','🍒','🍋','🍉','🍎','🍐','🍍','🍑','🥝','🥥','🍊','🫐','🍌','🌸','🍄','🌼','🍀'];
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
  const mod=()=>import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));
- const prize=()=>30+Math.min(level,60)*12;
+ const prize=()=>5+Math.min(level,40)*2;
  function clear(){token++;timers.forEach(clearTimeout);timers=[];clearInterval(interval);interval=null;}
  function later(fn,ms){const t=token;timers.push(setTimeout(()=>{if(valid()&&t===token)fn();},ms));}
  function grid(n){board.replaceChildren();board.style.setProperty('--cols',n);}
@@ -128,9 +128,9 @@ function roundGame(host,db,name,type,parentValid){
     panel.append($el('p',mine.choice===other.choice?'¡Coincidieron! ♡':'¡Cada quien tiene su versión! ♡','gameFeedback'));
     const results=$el('div',null,'gameResult');
     results.append($el('p','Tú: '+choices[mine.choice]),$el('p',who+': '+choices[other.choice]));
-    const next=btn('Siguiente preguntita →','primary',advance);next.disabled=busy;const reward=btn('Cobrar $150 para nuestro mundo','secondary',async()=>{
+    const next=btn('Siguiente preguntita →','primary',advance);next.disabled=busy;const reward=btn('Cobrar $12 para nuestro mundo','secondary',async()=>{
       if(!valid()||busy)return;busy=true;reward.disabled=true;next.disabled=true;
-      try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity(type,round.ronda);if(valid())reward.textContent='¡$150 compartidos!';}
+      try{const {claimWorldActivity}=await import('./world.js?v='+encodeURIComponent(document.querySelector('meta[name="pollitos-version"]')?.content||'dev'));await claimWorldActivity(type,round.ronda);if(valid())reward.textContent='¡$12 compartidos!';}
       catch(e){if(valid())reward.textContent=e.code==='permission-denied'?'Revisa las reglas de Firebase':e.message||'No se pudo cobrar';}
       finally{busy=false;if(valid())next.disabled=false;}
     });
