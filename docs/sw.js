@@ -31,6 +31,18 @@ self.addEventListener('fetch',event=>{
   }));
 });
 
+// Solo interceptar los avisos de actualización propios; los demás son de FCM.
+self.addEventListener('notificationclick',event=>{
+  if(!event.notification.data?.pollitosAppUpdate)return;
+  event.stopImmediatePropagation();event.notification.close();
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const app=windows.find(client=>client.url.startsWith(self.registration.scope));
+    if(app)return app.focus();
+    return self.clients.openWindow(self.registration.scope);
+  })());
+});
+
 // FCM utiliza este mismo service worker. Sin acceso al SDK la PWA aún abre.
 try {
   importScripts('https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/12.11.0/firebase-messaging-compat.js');
