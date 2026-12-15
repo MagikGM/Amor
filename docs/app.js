@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const build=document.querySelector('meta[name="pollitos-version"]')?.content||'dev';
 const localModule=path=>import(path+'?v='+encodeURIComponent(build));
-const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',juegos:'Juguemos juntitos',mundo:'Nuestro mundito'};
+const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',pareja:'Solo nosotros',juegos:'Juguemos juntitos',mundo:'Nuestro mundito'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null, pushModule=null;
@@ -244,12 +244,12 @@ function render(){
     }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir nuestro mundito. Recarga la página.';});
     return;
   }
-  if(view==='juegos'){
+  if(view==='juegos'||view==='pareja'){
     if(!googleMode){$('content').textContent='Los juegos compartidos están disponibles en la aplicación publicada.';return;}
     $('content').textContent='Preparando nuestros juegos…';
-    const name=state.name,entry=gameEntry;gameEntry=null;
+    const name=state.name,entry=gameEntry,section=view;gameEntry=null;
     localModule('./couple-games.js').then(({openGames})=>{
-      if(version===diaryViewVersion&&state?.name===name&&view==='juegos')stopGames=openGames($('content'),name,entry);
+      if(version===diaryViewVersion&&state?.name===name&&view===section)stopGames=openGames($('content'),name,entry,section==='pareja'?'pareja':'juegos');
     }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudieron abrir los juegos. Recarga la página.';});
     return;
   }
@@ -314,7 +314,7 @@ document.addEventListener('click',async e=>{
   let locked=false;
   const lock=()=>{b.disabled=true;locked=true;};
   try{
-    if(d.go){gameEntry=d.go==='juegos'&&['nota','galeria','memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap'].includes(d.game)?d.game:null;return go(d.go);}
+    if(d.go){const couple=['nota','galeria','probable','prefieres'],mini=['memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap'];const destination=d.go==='juegos'&&couple.includes(d.game)?'pareja':d.go;gameEntry=(destination==='pareja'&&couple.includes(d.game)||destination==='juegos'&&mini.includes(d.game))?d.game:null;return go(destination);}
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
       if(googleMode){

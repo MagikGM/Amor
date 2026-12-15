@@ -1,10 +1,10 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.9';
-import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.9';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.9';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.9';
-import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.9';
+import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.4.0';
+import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.4.0';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.4.0';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.4.0';
+import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.4.0';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,7 +15,7 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.9';
+import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.4.0';
 const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds.filter(id=>!endlessIds.includes(id))];
 export const prizeFor=(n,id)=>id==='volley'?20+8*n:5+2*n;
 // Colinas inicia una sesión con hora de Firebase antes de habilitar el juego.
@@ -296,12 +296,12 @@ export function openWorld(root,name){
    const gift=rewardCard('Regalo',daily(w),dailyState,'gift');if(ms)rewardCountdown(gift,w.lastDaily,20);else rewardLine(gift,'Listo',1,1);rewardAction(gift,dailyState,ms?'En espera':'Cobrar',collectDaily);cards.append(gift);
    const g=Math.max(0,w.games-(w.eventGames||0)),c=Math.max(0,w.careCount-(w.eventCare||0)),wait=rewardTime(w.eventAt,168),weeklyState=g>=8&&c>=8&&!wait?'ready':'pending';
    const challenge=rewardCard(eventNames[currentMonth()-1],100,weeklyState,'gift');rewardLine(challenge,'Partidas',g,8);rewardLine(challenge,'Cuidados',c,8);if(wait)rewardCountdown(challenge,w.eventAt,168);rewardAction(challenge,weeklyState,weeklyState==='ready'?'Cobrar':wait?'En espera':'Meta pendiente',weekly);cards.append(challenge);
-   for(const [key,title,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','juegos'],['prefieres','¿Qué prefieres?','juegos']]){
+   for(const [key,title,section] of [['diario','Pregunta diaria','diario'],['probable','¿Quién es más probable?','pareja'],['prefieres','¿Qué prefieres?','pareja']]){
     const info=rewardInfo[key],v=activityState(w,info,activities[key][2]),card=rewardCard(title,activities[key][3],v.state,'gift');
     if(v.privateOther)rewardLine(card,'Tu respuesta',0,1);else if(v.state!=='loading'&&v.state!=='error')rewardLine(card,'Respuestas',v.count,2);
     else card.append(el('small',v.label,'rewardMuted'));
     const row=el('div',null,'rewardButtons'),b=button(v.state==='ready'?'Cobrar':v.state==='claimed'?'✓ Cobrado':v.label,()=>action(()=>claimWorldActivity(key,info?.control?.[key==='diario'?'turno':'ronda']),'¡Recompensa compartida!'),v.state==='ready'?'primary':'secondary');b.disabled=busy||v.state!=='ready';row.append(b);
-    if(v.state!=='ready'&&v.state!=='claimed'){const go=button('Ir ↗',()=>{});go.dataset.go=section;row.append(go);}card.append(row);cards.append(card);
+    if(v.state!=='ready'&&v.state!=='claimed'){const go=button('Ir ↗',()=>{});go.dataset.go=section;if(section==='pareja')go.dataset.game=key;row.append(go);}card.append(row);cards.append(card);
    }
    // Ready cards first, without changing the reward amount or conditions.
    const sorted=Array.from(cards.children).sort((a,b)=>Number(b.dataset.state==='ready')-Number(a.dataset.state==='ready'));cards.replaceChildren(...sorted);body.append(cards);

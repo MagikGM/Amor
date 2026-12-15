@@ -84,8 +84,22 @@ service cloud.firestore {
       allow update: if esMiembro() && tipoValido() && datosRonda()
         && request.resource.data.numero == resource.data.numero + 1
         && request.resource.data.ronda != resource.data.ronda
+        && existsAfter(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(resource.data.ronda))
         && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(resource.data.ronda)/respuestas/Marcos)
         && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(resource.data.ronda)/respuestas/Fany);
+      // Los votos antiguos permanecen privados; se archiva la ficha de la ronda cerrada.
+      match /rondas/{ronda} {
+        allow get, list: if esMiembro() && tipoValido();
+        allow create: if esMiembro() && tipoValido()
+          && get(/databases/$(database)/documents/juegos/$(tipo)).data.ronda == ronda
+          && getAfter(/databases/$(database)/documents/juegos/$(tipo)).data.ronda != ronda
+          && getAfter(/databases/$(database)/documents/juegos/$(tipo)).data.numero == get(/databases/$(database)/documents/juegos/$(tipo)).data.numero + 1
+          && request.resource.data == {'numero':get(/databases/$(database)/documents/juegos/$(tipo)).data.numero,
+            'abierta':get(/databases/$(database)/documents/juegos/$(tipo)).data.abierta,
+            'bank':get(/databases/$(database)/documents/juegos/$(tipo)).data.get('bank',1)}
+          && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(ronda)/respuestas/Marcos)
+          && exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(ronda)/respuestas/Fany);
+      }
       match /rondas/{ronda}/respuestas/{quien} {
         allow get: if esMiembro() && tipoValido() && quien in ['Marcos','Fany']
           && (quien == perfil() || exists(/databases/$(database)/documents/juegos/$(tipo)/rondas/$(ronda)/respuestas/$(perfil())));
