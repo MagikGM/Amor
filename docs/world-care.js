@@ -9,6 +9,9 @@ export const supplyById=Object.fromEntries(supplies.map(i=>[i[0],i]));
 export const careRef=db=>doc(db,'mundo','cuidados');
 const walletRef=db=>doc(db,'mundo','cartera');
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+// Las despensas de versiones anteriores pueden no tener todos los productos.
+export function stockCount(stock,id){const n=stock?.[id]??0;if(!Number.isInteger(n)||n<0||n>99)throw Error('La cantidad de este alimento no es válida.');return n;}
+export function careClock(p,now=Date.now()){if(!Number.isSafeInteger(p.clock))throw Error('No se pudo leer el reloj de nuestra mascota.');if(p.clock>now+60000)throw Error('Revisa que la fecha y hora automáticas del celular estén activadas.');return Math.max(now,p.clock);}
 export const sleepRate=id=>/_cosmic(?:~\d+)?$/.test(id)?6:/_(gold|crystal)(?:~\d+)?$/.test(id)?5:/_(ocean|forest|noir)(?:~\d+)?$/.test(id)?4:3;
 export const bathPercent=id=>/_cosmic(?:~\d+)?$/.test(id)?80:/_(gold|crystal)(?:~\d+)?$/.test(id)?65:/_(ocean|forest|noir)(?:~\d+)?$/.test(id)?50:40;
 export function value(p,k,now=Date.now()){
@@ -26,10 +29,10 @@ export async function careAction(db,kind,item='',zone='casa'){
  return runTransaction(db,async tx=>{
   const r=careRef(db),wr=walletRef(db),[ps,ws]=await Promise.all([tx.get(r),tx.get(wr)]);
   const p=ps.data(),w=ws.data();if(!p||!w)throw Error('Primero abramos nuestro mundito.');
-  const now=Math.max(Date.now(),p.clock),next={clock:now,action:kind,item,at:serverTimestamp()};let delta=0,count=false;
+  const now=careClock(p),next={clock:now,action:kind,item,at:serverTimestamp()};let delta=0,count=false;
   if(kind==='buy'||kind==='eat'){
    const f=supplyById[item];if(!f)throw Error('Alimento desconocido.');
-   const n=p.stock[item]||0;
+   const n=stockCount(p.stock,item);
    if(kind==='buy'){if(n>=99)throw Error('La despensa está llena.');if(w.balance<f[2])throw Error('No tenemos suficiente dinero.');delta=-f[2];next.stock={...p.stock,[item]:n+1};}
    else{if(p.sleepAt)throw Error('Primero despertemos al gato.');if(!n)throw Error('Primero compremos este alimento.');if(foodBored(p,item))throw Error('Se cansó de esta comida. Elijamos otra.');if(value(p,f[4],now)>=100)throw Error('Nuestro gato está satisfecho.');next.stock={...p.stock,[item]:n-1};next[f[4]]=boost(p,f[4],f[3],now);count=true;
     if(f[4]==='food'){next.foodLast=item;next.foodStreak=p.foodLast===item?(p.foodStreak||0)+1:1;next.poopDue=p.poopDue||now+1800000;next.poopZone=p.poopDue?p.poopZone:zone;}
@@ -60,4 +63,4 @@ export async function careAction(db,kind,item='',zone='casa'){
   return delta;
  });
 }
-export function funUpdate(p,percent,now=Date.now()){const t=Math.max(now,p.clock);return {clock:t,action:'play',item:'',at:serverTimestamp(),fun:boost(p,'fun',percent,t)};}
+export function funUpdate(p,percent,now=Date.now()){const t=careClock(p,now);return {clock:t,action:'play',item:'',at:serverTimestamp(),fun:boost(p,'fun',percent,t)};}

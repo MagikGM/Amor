@@ -309,7 +309,8 @@ service cloud.firestore {
       function stockChange(d,o,amount) {
         let id = d.item;
         return supply(id)[0] > 0 && d.stock is map && d.stock.diff(o.stock).affectedKeys().hasOnly([id])
-          && d.stock[id] is int && d.stock[id] == o.stock[id]+amount && d.stock[id] >= 0 && d.stock[id] <= 99;
+          && o.stock.get(id,0) is int && d.stock[id] is int
+          && d.stock[id] == o.stock.get(id,0)+amount && d.stock[id] >= 0 && d.stock[id] <= 99;
       }
       function foodVariety(d,o) {
         let same = o.get('foodLast','') == d.item;
@@ -371,7 +372,7 @@ service cloud.firestore {
         };
       allow update: if esMiembro() && request.resource.data.keys().hasOnly(baseKeys().concat(['petName','foodLast','foodStreak','poopDue','poopZone','lastFurniture','medicineUntil'])) && request.resource.data.keys().hasAll(baseKeys())
         && validClock(request.resource.data) && request.resource.data.clock >= resource.data.clock
-        && (play(request.resource.data,resource.data) || (doCare(request.resource.data,resource.data)
+        && ((request.resource.data.action == 'play' && play(request.resource.data,resource.data)) || (request.resource.data.action != 'play' && doCare(request.resource.data,resource.data)
           && careWallet(get(worldWallet()).data,getAfter(worldWallet()).data,request.resource.data,resource.data)));
     }
 
@@ -582,19 +583,42 @@ service cloud.firestore {
         'balance':0,'owned':[],'lastItem':'','lastDaily':null,'lastCare':null,'careCount':0,'careKind':'',
         'games':0,'lastProbable':0,'lastPrefieres':0,'lastDiary':0,'claimed':[],'lastAward':'','lastMemory':null,'lastHarvest':null
       };
-      allow update: if esMiembro() && request.resource.data.keys().hasAll(resource.data.keys()) && request.resource.data.keys().hasOnly(resource.data.keys())
-        && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 9007199254740991
-        && ((changed(['balance','lastDaily']) && request.resource.data.lastDaily == request.time
+      // Cada operación se identifica por el campo que realmente cambió.
+      // Una compra de comida solo toca el saldo: no debe evaluar el catálogo de muebles,
+      // premios ni documentos ajenos a cuidados.
+      function touches(k) { return request.resource.data.diff(resource.data).affectedKeys().hasAny([k]); }
+      function validBalance() {
+        return request.resource.data.balance is int && request.resource.data.balance >= 0
+          && request.resource.data.balance <= 9007199254740991;
+      }
+      function sameWalletKeys() {
+        return request.resource.data.keys().hasAll(resource.data.keys())
+          && request.resource.data.keys().hasOnly(resource.data.keys());
+      }
+      function walletCare() {
+        let p = getAfter(carePath()).data;
+        let old = get(carePath()).data;
+        return p.at == request.time
+          && p.action in ['buy','eat','bath','wake','scoop','furniture','medicine']
+          && careWallet(resource.data,request.resource.data,p,old);
+      }
+      allow update: if esMiembro() && validBalance() && sameWalletKeys()
+        && ((touches('lastDaily') && changed(['balance','lastDaily']) && request.resource.data.lastDaily == request.time
             && cooldown(resource.data.lastDaily,20) && request.resource.data.balance == resource.data.balance + bonus(resource.data))
-          || (changed(['balance','owned','lastItem']) && buy()) || (changed(['balance','claimed','lastAward']) && award())
-          || (changed(['balance','games','lastProbable']) && gameReward('probable','lastProbable',12))
-          || (changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',12))
-          || (changed(['balance','lastDiary']) && diaryReward()));
-      allow update: if esMiembro() && request.resource.data.balance is int && request.resource.data.balance >= 0 && request.resource.data.balance <= 9007199254740991
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasAny(['lifeAt']) && lifeWallet(resource.data,request.resource.data)) || weeklyReward() || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['arcadeAt']) && endlessWallet(resource.data,request.resource.data)) || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['progressAt']) && progressWallet(resource.data,request.resource.data))
-          || (exists(carePath()) && getAfter(carePath()).data.at == request.time
-            && getAfter(carePath()).data.action in ['buy','eat','bath','wake','scoop','furniture','medicine']
-            && careWallet(resource.data,request.resource.data,getAfter(carePath()).data,get(carePath()).data)));
+          || (touches('owned') && changed(['balance','owned','lastItem']) && buy())
+          || (touches('claimed') && changed(['balance','claimed','lastAward']) && award())
+          || (touches('lastProbable') && changed(['balance','games','lastProbable']) && gameReward('probable','lastProbable',12))
+          || (touches('lastPrefieres') && changed(['balance','games','lastPrefieres']) && gameReward('prefieres','lastPrefieres',12))
+          || (touches('lastDiary') && changed(['balance','lastDiary']) && diaryReward()));
+      allow update: if esMiembro() && validBalance()
+        && ((touches('lifeAt') && changed(['balance','lifeAt']) && lifeWallet(resource.data,request.resource.data))
+          || (touches('eventAt') && changed(['balance','eventAt','eventGames','eventCare','eventMonths']) && weeklyReward())
+          || (touches('arcadeAt') && changed(['balance','games','arcadeRuns','arcadeAt','arcadeBest']) && endlessWallet(resource.data,request.resource.data))
+          || (touches('progressAt') && changed(['balance','games','levels','progressGame','progressAt','levelCycle']) && progressWallet(resource.data,request.resource.data)));
+      allow update: if esMiembro() && validBalance() && sameWalletKeys()
+        && changed(['balance','careCount','lastCare','careKind'])
+        && (touches('balance') || touches('careCount'))
+        && exists(carePath()) && walletCare();
       allow update: if esMiembro() && !('lastMemory' in resource.data) && !('lastHarvest' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMemory','lastHarvest'])
         && request.resource.data.lastMemory == null && request.resource.data.lastHarvest == null;
