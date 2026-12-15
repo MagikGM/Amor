@@ -204,6 +204,28 @@ service cloud.firestore {
         && d.games == o.games+1 && d.balance == o.balance+progressPrize(n,k);
     }
     function endlessGame(k) { return k in ['sky','drop','flappy','drive','tumble','fall']; }
+    // Colinas: la partida debe estar registrada en el servidor antes de jugar.
+    function driveSession(uid) {
+      return /databases/$(database)/documents/mundoColinas/$(uid);
+    }
+    function drivePace(uid,run) {
+      let session = get(driveSession(uid)).data;
+      return session.seq == run.seq && session.id == run.id
+        && session.at is timestamp && request.time >= session.at
+        && request.time.toMillis()-session.at.toMillis() >= run.score*4000;
+    }
+    match /mundoColinas/{uid} {
+      function validStart() {
+        let d = request.resource.data;
+        let last = get(worldWallet()).data.get('arcadeRuns',{}).get(uid,{}).get('seq',0);
+        return d.keys().hasOnly(['seq','id','at']) && d.keys().hasAll(['seq','id','at'])
+          && d.seq is int && d.seq == last+1
+          && d.id is string && d.id.matches('[A-Za-z0-9-]{20,64}')
+          && d.at == request.time;
+      }
+      allow get: if esMiembro() && request.auth.uid == uid;
+      allow create, update: if esMiembro() && request.auth.uid == uid && validStart();
+    }
     function endlessWallet(o,d) {
       let uid = request.auth.uid;
       let old = o.get('arcadeRuns',{});
@@ -220,6 +242,7 @@ service cloud.firestore {
         && endlessGame(run.game) && run.score is int && run.score > 0
         && updated.diff(best).affectedKeys().hasOnly([uid]) && updated[uid].diff(prior).affectedKeys().hasOnly([run.game]) && updated[uid][run.game] == max2(run.score,prior.get(run.game,0))
         && d.arcadeAt == request.time && d.games == o.games+1
+        && (run.game != 'drive' || drivePace(uid,run))
         && d.balance == o.balance + run.score*(run.game == 'drive' ? 1 : 2);
     }
 

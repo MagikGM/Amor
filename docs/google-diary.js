@@ -3,9 +3,9 @@ import {
   orderBy, limit, startAfter, serverTimestamp, writeBatch, runTransaction, onSnapshot
 } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
 
-import { pickQuestion } from './preguntas.mjs?v=3.3.8';
-import {progressBar} from './reward-ui.js?v=3.3.8';
-import {diaryDay,canAdvance,nextDiaryNumbers,DIARY_CYCLE,DIARY_BANK} from './diary-flow.mjs?v=3.3.8';
+import { pickQuestion } from './preguntas.mjs?v=3.3.9';
+import {progressBar} from './reward-ui.js?v=3.3.9';
+import {diaryDay,canAdvance,nextDiaryNumbers,DIARY_CYCLE,DIARY_BANK} from './diary-flow.mjs?v=3.3.9';
 const labelDate = new Intl.DateTimeFormat('es-MX', {timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 const formatDay = day => labelDate.format(new Date(day+'T12:00:00Z'));
 function element(tag, text, className) {

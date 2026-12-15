@@ -197,3 +197,7 @@ Actualizar `scripts/Avisos.gs` en el proyecto privado de notificaciones y guarda
 ### 3.3.8 · Compras y cuidados
 
 Publicar el archivo completo `firestore.rules` en Firebase. Las validaciones de cartera se separan por el campo modificado para no evaluar precios de muebles o recompensas en compras de comida. Una entrada de despensa ausente equivale a cero unidades; las compras, consumo y recetas conservan el resto de existencias y el saldo se modifica en una transacción. No borrar documentos ni reiniciar el mundo. No requiere cambios en Apps Script. Las reglas mantienen la autenticación de los dos perfiles y los controles de importe, stock, recompensas y transacciones. Pruebas reproducibles de cliente: `node scripts/verificar-cuidados.mjs`. Las pruebas con reglas reales requieren el emulador de Firestore o una sesión autorizada.
+
+### 3.3.9 · Colinas equilibrado
+
+Publicar las reglas completas de Firestore. Colinas mantiene su recorrido infinito, grupos de 3–5 monedas de valor fijo, y su economía es independiente de la dificultad: recompensa = mínimo entre segundos de conducción activa / 4 redondeados hacia abajo y metros recorridos / 50 (redondeados hacia abajo) + monedas recogidas / 3 (redondeadas hacia abajo). Máximo sostenido de $15 virtuales por minuto, sin tope por partida. Se registra una sesión por jugador y el servidor verifica que haya transcurrido el tiempo mínimo de la recompensa; la secuencia de cobros evita duplicados. No se altera el saldo existente, las compras ni los demás minijuegos. No requiere Apps Script.

@@ -1,10 +1,10 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,setDoc,deleteDoc,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.8';
-import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.8';
-import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.8';
-import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.8';
-import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.8';
+import {catalog,byId,home,awards,meals,roomGroups,furnitureRoom,furnitureFamily,familyNames} from './world-catalog.js?v=3.3.9';
+import {art,itemArt,catArt,coinArt,uiIcon,motif,materialTier,roomFinish} from './world-art.js?v=3.3.9';
+import {supplies,supplyById,careRef,ensureCare,careAction,value,funUpdate,foodBored,needsScoop,bathPercent,sleepRate,ill} from './world-care.js?v=3.3.9';
+import {rewardTime,remaining,progressBar,activityState,watchActivity} from './reward-ui.js?v=3.3.9';
+import {lifeRef,lifeAction,renderLife,atmosphere,skyArt,season,coopTap,coopRound,cropArt,seasonalArt} from './world-life.js?v=3.3.9';
 const initial=()=>({balance:0,owned:[],lastItem:'',lastDaily:null,lastCare:null,careCount:0,careKind:'',games:0,lastProbable:0,lastPrefieres:0,lastDiary:0,claimed:[],lastAward:'',lastMemory:null,lastHarvest:null});
 const money=n=>'$'+Number(n).toLocaleString('es-MX');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -15,9 +15,19 @@ const cooldown=(t,h)=>!t||Date.now()-t.toMillis()>=h*3600000;
 const stamp=()=>serverTimestamp();
 const ref=db=>doc(db,'mundo','cartera');
 const fresh=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
-import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.8';
+import {arcadeInfo,arcadeIds,endlessIds,endlessPrize,arcadeIcon} from './arcade-games.js?v=3.3.9';
 const progressive=['memory','harvest','sequence','puzzle','math','colors',...arcadeIds.filter(id=>!endlessIds.includes(id))];
 export const prizeFor=(n,id)=>id==='volley'?20+8*n:5+2*n;
+// Colinas inicia una sesión con hora de Firebase antes de habilitar el juego.
+export async function startDriveRun(run){
+ const db=getFirestore(),uid=getAuth().currentUser?.uid;
+ if(!uid||!run||!Number.isSafeInteger(run.seq)||run.seq<1||typeof run.id!=='string')throw Error('Partida inválida.');
+ return runTransaction(db,async tx=>{
+  const ws=await tx.get(ref(db));if(!ws.exists())throw Error('Abre nuestro mundo.');
+  if(run.seq!==(ws.data().arcadeRuns?.[uid]?.seq||0)+1)throw Error('Otra partida ya se guardó. Vuelve a intentar.');
+  tx.set(doc(db,'mundoColinas',uid),{seq:run.seq,id:run.id,at:stamp()});
+ });
+}
 export async function claimEndless(id,score,run){
  if(!endlessIds.includes(id)||!Number.isSafeInteger(score)||score<=0||!run||!Number.isSafeInteger(run.seq)||typeof run.id!=='string')throw Error('Partida inválida.');
  const db=getFirestore(),uid=getAuth().currentUser?.uid,wr=ref(db),cr=careRef(db);
@@ -28,6 +38,7 @@ export async function claimEndless(id,score,run){
   const w=ws.data(),previous=w.arcadeRuns?.[uid],amount=endlessPrize(id,score);
   if(previous?.seq===run.seq&&previous.id===run.id&&previous.game===id&&previous.score===score)return amount;
   if(run.seq!==(previous?.seq||0)+1)throw Error('Otra partida ya se guardó en este perfil.');
+  if(id==='drive'){const start=(await tx.get(doc(db,'mundoColinas',uid))).data();if(!start||start.seq!==run.seq||start.id!==run.id)throw Error('Esta partida de Colinas ya no está activa.');}
   if(!Number.isSafeInteger(w.balance+amount))throw Error('La cartera alcanzó su límite técnico.');
   tx.update(wr,{balance:w.balance+amount,games:w.games+1,arcadeRuns:{...(w.arcadeRuns||{}),[uid]:{seq:run.seq,id:run.id,game:id,score}},arcadeAt:stamp(),arcadeBest:{...(w.arcadeBest||{}),[uid]:{...(w.arcadeBest?.[uid]||{}),[id]:Math.max(score,w.arcadeBest?.[uid]?.[id]||0)}}});
   if(cs.exists())tx.update(cr,funUpdate(cs.data(),8));return amount;

@@ -1,6 +1,6 @@
 import { getAuth } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import { getFirestore, getDocsFromServer, collection, query, where } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import { driveConnection } from './drive-connection.js?v=3.3.8';
+import { driveConnection } from './drive-connection.js?v=3.3.9';
 
 const make=(tag,text,cls)=>{
   const el=document.createElement(tag);
