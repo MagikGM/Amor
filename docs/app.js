@@ -2,12 +2,12 @@
 const $=id=>document.getElementById(id);
 const build=document.querySelector('meta[name="pollitos-version"]')?.content||'dev';
 const localModule=path=>import(path+'?v='+encodeURIComponent(build));
-const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',pareja:'Solo nosotros',juegos:'Juguemos juntitos',mundo:'Nuestro mundito'};
+const sectionNames={diario:'Nuestro diario',album:'Nuestro álbum',citas:'Tenemos una cita',pareja:'Solo nosotros',juegos:'Minijuegos',mundo:'Nuestro mundito'};
 const api=(window.FANY_API || '').replace(/\/$/,'');
 const googleMode=location.hostname.toLowerCase()==='magikgm.github.io' && !api;
 let googleAccess=null, pushModule=null;
 let stopCoupleHome=null,stopGames=null,stopNoteHome=null,stopWorld=null;
-let gameEntry=null;
+let gameEntry=history.state?.game||null, worldEntry=history.state?.panel||null;
 let stopDiary=null, cloudPlans=null, stopAlbum=null, albumPlan=null;
 let diaryViewVersion=0;
 let token=googleMode?'':sessionStorage.getItem('fany.session') || '';
@@ -49,11 +49,12 @@ function clock(){
 clock();setInterval(()=>{if(!document.hidden&&document.body.dataset.section==='inicio')clock();},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.dataset.section==='inicio')clock();});
 const nicknames=['solecito','mi vida','bombón','mi amor','amor','chocolatito','bebé','pollita','chikilla','pequeña','corazón','amor mío'];
-let unusedNames=[];
+let unusedNames=[],greetingFor;
+const diaryDrafts=new Map();
 function changeNickname(){
   if(document.hidden || view!=='inicio')return;
   const label=$('nickname');
-  if(!unusedNames.length)unusedNames=nicknames.slice();
+  if(!unusedNames.length)unusedNames=nicknames.map(n=>state?.name==='Marcos'?({pollita:'pollito',chikilla:'chikillo',pequeña:'pequeño'}[n]||n):n);
   const options=unusedNames.filter(n=>n!==label.textContent);
   const pool=options.length?options:unusedNames;
   const next=pool[Math.floor(Math.random()*pool.length)];
@@ -62,11 +63,37 @@ function changeNickname(){
 }
 changeNickname();setInterval(changeNickname,6500);
 let transitionId=0, animation;
-async function go(next){
+// Cada apartado tiene su propia entrada para Atrás y Adelante en el celular.
+function rememberView(section,game=null,panel=null,fromList=false){
+  const url=new URL(location.href);
+  if(section==='inicio')url.searchParams.delete('open');else url.searchParams.set('open',section);
+  history.pushState({section,game,panel,fromList},'',url);
+}
+window.addEventListener('popstate',event=>{
+  closeMenu();
+  const destination=new URLSearchParams(location.search).get('open')||'inicio';
+  albumPlan=null;
+  if(view==='mundo'&&
+     document.querySelector('[data-moving="true"]')&&!confirm('¿Descartar la posición sin guardar?')){
+    rememberView(view);return;
+  }
+  gameEntry=event.state?.game||null;worldEntry=event.state?.panel||null;
+  go(destination,true);
+});
+async function go(next,fromHistory=false){
   const destination=Object.prototype.hasOwnProperty.call(sectionNames,next)?next:'inicio';
   const id=++transitionId;
   animation?.cancel();
-  if(destination===view){render();return;}
+  if(destination===view){
+    if(!fromHistory&&!gameEntry&&history.state?.game){
+      if(history.state.fromList){history.back();return;}
+      history.replaceState({section:view},'');render();
+    }else if(fromHistory||gameEntry||worldEntry){
+      if(!fromHistory)rememberView(destination,gameEntry,worldEntry);
+      render();
+    }
+    window.scrollTo(0,0);return;
+  }
   const main=document.querySelector('main');
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(motion){
@@ -75,12 +102,26 @@ async function go(next){
     if(id!==transitionId)return;
     animation.cancel();
   }
+  if(!fromHistory)rememberView(destination,gameEntry,worldEntry);
   view=destination;
   render();
   if(view!=='inicio') $('viewTitle').focus({preventScroll:true});
   window.scrollTo(0,0);
   if(motion)animation=main.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
   if(token) refresh();
+}
+// Los mismos dibujos identifican los apartados en las dos filas del encabezado.
+const navArt={
+ diario:'<rect x="5" y="3" width="15" height="18" rx="3" fill="#f6c7d1"/><path d="M8 3v18M14 16c-7-5-2-9 0-6 3-3 7 1 0 6Z" fill="#fff5f4"/>',
+ album:'<rect x="2" y="4" width="20" height="16" rx="3" fill="#e2d6f4"/><path d="m3 17 6-6 5 5 3-3 5 5" fill="#bbcb9e"/><circle cx="16" cy="9" r="2" fill="#ffebac"/>',
+ citas:'<path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z" fill="#f8d888"/><path d="M16 5v14" stroke-dasharray="2 3"/><path d="M9 15c-7-5-2-8 0-5 3-3 7 0 0 5Z" fill="#fef8dd"/>',
+ pareja:'<path d="M12 21C-8 8 6-1 12 7 18-1 32 8 12 21Z" fill="#edb4cb"/><path d="m6 10 2-2" stroke="white"/>',
+ juegos:'<path d="M8 6h8q4 0 5 6l1 5q0 5-6-1H8q-6 6-6 1l1-5q1-6 5-6Z" fill="#b9d8ee"/><path d="M6 11h4m-2-2v4m7-1h.5m2-2h.5" stroke-width="2"/>',
+ mundo:'<path d="M4 10v11h16V10L12 3Z" fill="#c9dfa9"/><path d="m2 11 10-9 10 9M9 21v-7h6v7" fill="#f4e5be"/>'
+};
+for(const button of document.querySelectorAll('header nav [data-go]')){
+  const drawing=navArt[button.dataset.go];
+  if(drawing)button.insertAdjacentHTML('afterbegin','<svg class="navArt" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#63494c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+drawing+'</svg>');
 }
 const sideMenu=$('sideMenu'),menuToggle=$('menuToggle');
 function closeMenu(){if(sideMenu.open)sideMenu.close();}
@@ -94,7 +135,7 @@ sideMenu.addEventListener('click',event=>{
     const r=sideMenu.getBoundingClientRect();
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu();
   }
-  if(event.target.closest('#session,#pushSettings,#installApp,#updateApp'))closeMenu();
+  if(event.target.closest('#session,#pushSettings,#installApp,#updateApp,[data-go]'))closeMenu();
 },true);
 function login(){closeMenu();$('loginError').textContent='';$('login').showModal();}
 function googleMessage(error) {
@@ -118,6 +159,7 @@ async function prepareGoogleLogin() {
   try {
     googleAccess=await localModule('./google-access.js');
     googleAccess.watchProfile(name=>{
+      if(!name||state?.name!==name)diaryDrafts.clear();
       state=name?{name}:null;
       albumPlan=null;
       selectedPlan=null;
@@ -168,8 +210,8 @@ function plans(){
   return '<article class="panel sand dateTicket"><div class="dateTicketHeading">'+window.createCatArt('ticket','dateTicketArt').outerHTML+'<h2>¿Qué hacemos hoy?</h2></div>'+(picked?'<h3 class="pickedPlan">'+esc(picked.title)+'</h3>':'<p>Saquemos un boleto con uno de nuestros planes pendientes.</p>')+
     (pending.length?'<button class="primary" data-pick>Que el michi elija ✧</button>':'<p>Agreguen un plan para sacar otro boleto.</p>')+'</article>'+
     '<form class="panel" id="planForm"><label>Nuevo boletito<input maxlength="100" name="title" placeholder="Ir por un helado de chocolate" required></label><button class="secondary">Guardar plan</button></form>'+
-    '<article class="panel"><h3>Por hacer</h3>'+pending.map(p=>'<div class="plan"><span>'+esc(p.title)+'</span><button class="secondary" data-done="'+esc(p.id)+'">Ya fuimos ♡</button></div>').join('')+'</article>'+
-    (done.length?'<article class="panel"><h3>Citas que ya hicimos</h3>'+done.map(p=>'<div class="plan">'+esc(p.title)+'<button class="backlink" data-addphoto="'+esc(p.id)+'">'+(googleMode?'Foto de la cita':state.photos.some(f=>f.plan===p.id)?'Ver álbum':'Añadir foto')+'</button></div>').join('')+'</article>':'');
+    '<article class="panel"><h3>Por hacer · '+pending.length+'</h3>'+(!pending.length?'<p>Ya cumplimos todos los planes. ♡</p>':'')+pending.map(p=>'<div class="plan"><span>'+esc(p.title)+'</span><button class="secondary" data-done="'+esc(p.id)+'">Ya fuimos ♡</button></div>').join('')+'</article>'+
+    (done.length?'<details id="pastPlans" class="panel"><summary>Citas que ya hicimos · '+done.length+'</summary>'+done.map(p=>'<div class="plan">'+esc(p.title)+'<button class="backlink" data-addphoto="'+esc(p.id)+'">'+(googleMode?'Foto de la cita':state.photos.some(f=>f.plan===p.id)?'Ver álbum':'Añadir foto')+'</button></div>').join('')+'</details>':'');
 }
 function album(){
   const photos=state.photos.filter(p=>!fav || p.paws.length===2);
@@ -182,12 +224,14 @@ function showCloudPlans(items,selection){
   const host=$('content'), oldForm=$('planForm');
   if(!oldForm){host.innerHTML=plans();return;}
   // Mantén el mismo campo de texto mientras el otro celular actualiza los boletos.
+  const pastOpen=$('pastPlans')?.open;
   const temp=document.createElement('template');
   temp.innerHTML=plans();
   oldForm.previousElementSibling.replaceWith(temp.content.firstElementChild);
   temp.content.firstElementChild.remove();
   while(oldForm.nextElementSibling)oldForm.nextElementSibling.remove();
   oldForm.after(temp.content);
+  if(pastOpen&&$('pastPlans'))$('pastPlans').open=true;
 }
 function planError(error){
   return error.code==='permission-denied'?'Falta publicar los permisos de Citas en Firebase.':error.message;
@@ -204,14 +248,18 @@ function render(){
   if(stopNoteHome){stopNoteHome();stopNoteHome=null;}
   $('noteHome').replaceChildren();$('noteHome').hidden=true;
   releasePhotos();
-  $('session').textContent=state?'↪ Cerrar sesión':'↗ Iniciar sesión';
+  $('session').textContent=state?'Cerrar sesión':'Iniciar sesión';
+  $('shortcuts').hidden=$('worldSettings').hidden=!googleMode||!state;
+  $('sideMenu').classList.toggle('signedIn',!!state);
   $('menuProfile').textContent=state?(state.name==='Marcos'?'🥑 Marcos · Pollito':'🌟 Fany · Pollita'):'Nuestro rinconcito';
   document.body.dataset.section=view;
+  document.title='♥ Pollitos ♥ · '+(sectionNames[view]||'Nuestro rinconcito');
   $('home').hidden=view!=='inicio';$('inside').hidden=view==='inicio';
   for(const btn of document.querySelectorAll('nav button[data-go]')) {
     if(btn.dataset.go===view) btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
   }
   if(view==='inicio'){
+    if(greetingFor!==state?.name){greetingFor=state?.name;unusedNames=[];changeNickname();}
     clock();$('content').replaceChildren();
     if(googleMode){
       const host=$('coupleHome');host.hidden=false;
@@ -238,9 +286,9 @@ function render(){
   if(view==='mundo'){
     if(!googleMode){$('content').textContent='El mundo compartido requiere la aplicación publicada con Firebase.';return;}
     $('content').textContent='Abriendo nuestro mundito…';
-    const name=state.name;
+    const name=state.name,entry=worldEntry;worldEntry=null;
     localModule('./world.js').then(({openWorld})=>{
-      if(version===diaryViewVersion&&state?.name===name&&view==='mundo')stopWorld=openWorld($('content'),name);
+      if(version===diaryViewVersion&&state?.name===name&&view==='mundo')stopWorld=openWorld($('content'),name,entry);
     }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir nuestro mundito. Recarga la página.';});
     return;
   }
@@ -249,7 +297,7 @@ function render(){
     $('content').textContent='Preparando nuestros juegos…';
     const name=state.name,entry=gameEntry,section=view;gameEntry=null;
     localModule('./couple-games.js').then(({openGames})=>{
-      if(version===diaryViewVersion&&state?.name===name&&view===section)stopGames=openGames($('content'),name,entry,section==='pareja'?'pareja':'juegos');
+      if(version===diaryViewVersion&&state?.name===name&&view===section)stopGames=openGames($('content'),name,entry,section==='pareja'?'pareja':'juegos',game=>rememberView(section,game,null,true));
     }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudieron abrir los juegos. Recarga la página.';});
     return;
   }
@@ -257,7 +305,7 @@ function render(){
     if(view==='diario'){
       $('content').textContent='Abriendo el diario…';
       localModule('./google-diary.js').then(({openDiary})=>{
-        if(version===diaryViewVersion)stopDiary=openDiary($('content'),state.name);
+        if(version===diaryViewVersion)stopDiary=openDiary($('content'),state.name,diaryDrafts);
       }).catch(()=>{if(version===diaryViewVersion)$('content').textContent='No se pudo abrir el diario. Recarga la página.';});
       return;
     }
@@ -314,7 +362,14 @@ document.addEventListener('click',async e=>{
   let locked=false;
   const lock=()=>{b.disabled=true;locked=true;};
   try{
-    if(d.go){const couple=['nota','galeria','probable','prefieres'],mini=['memory','harvest','sequence','puzzle','math','colors','connect','sky','drop','flappy','drive','volley','tumble','fall','tap'];const destination=d.go==='juegos'&&couple.includes(d.game)?'pareja':d.go;gameEntry=(destination==='pareja'&&couple.includes(d.game)||destination==='juegos'&&mini.includes(d.game))?d.game:null;return go(destination);}
+    if(d.go){
+      worldEntry=d.go==='mundo'?d.panel||null:null;
+      const couple=['nota','galeria','probable','prefieres'];
+      const destination=d.go==='juegos'&&couple.includes(d.game)?'pareja':d.go;
+      // openGames comprueba los identificadores contra el catálogo de cada apartado.
+      gameEntry=['pareja','juegos'].includes(destination)?d.game||null:null;
+      return go(destination);
+    }
     if(b.matches('.close'))return $('login').close();
     if(b.id==='session'){
       if(googleMode){
@@ -324,7 +379,7 @@ document.addEventListener('click',async e=>{
         state=null;go('inicio');return;
       }
       if(!token)return login();
-      await request('logout',{});clearSession();go('inicio');return;
+      await request('logout',{});clearSession();if(view==='inicio')render();else go('inicio');return;
     }
     if('login' in d)return login();
     if(d.open){
@@ -340,7 +395,10 @@ document.addEventListener('click',async e=>{
     if(d.addphoto && googleMode){albumPlan=state.plans.find(p=>p.id===d.addphoto && p.done) || null;await go('album');return;}
     if(d.addphoto){await go('album');const form=$('photoForm');if([...form.plan.options].some(o=>o.value===d.addphoto)){$('upload').open=true;form.plan.value=d.addphoto;}return;}
     if(d.skip){if(!window.confirm('¿Guardar que prefieres pasar esta pregunta?'))return;lock();await save('answer',{day:d.skip,skip:true});}
-    if(d.done){lock();if(googleMode)await cloudPlans.complete(d.done);else await save('done',{id:Number(d.done)});}
+    if(d.done){
+      lock();if(googleMode)await cloudPlans.complete(d.done);else await save('done',{id:Number(d.done)});
+      if($('pastPlans'))$('pastPlans').open=true;
+    }
     if(d.paw){lock();await save('paw',{id:Number(d.paw),on:b.getAttribute('aria-pressed')!=='true'});}
   }catch(err){notice(err.message);}finally{if(locked)b.disabled=false;}
 });
@@ -358,7 +416,7 @@ document.addEventListener('submit',async e=>{
         return;
       }
       const result=await request('login',Object.fromEntries(data));token=result.token;sessionStorage.setItem('fany.session',token);
-      state=await request('state');f.reset();$('login').close();go(view==='inicio'?'diario':view);
+      state=await request('state');f.reset();$('login').close();if(view==='inicio')go('diario');else render();
     }else if(f.dataset.answer){await save('answer',{day:f.dataset.answer,body:data.get('body')});notice('Tu sobre quedó guardado.');}
     else if(f.id==='planForm'){
       const title=data.get('title');

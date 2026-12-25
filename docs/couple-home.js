@@ -23,7 +23,7 @@ export function openCoupleHome(root,name,notice){
   const ref=(collection,who)=>doc(db,collection,who);
   const status=el('p','','coupleStatus');status.setAttribute('role','status');
   const grid=el('div',null,'coupleGrid');
-  root.replaceChildren(el('h2','¿Cómo está mi '+partner+' hoy?'),el('p','Un pequeño espacio para saber cómo estamos y sentirnos cerquita.','coupleIntro'),grid);
+  root.replaceChildren(el('h2','¿Cómo estamos hoy?'),grid);
   function error(e){
     if(!valid())return;
     status.textContent=e.code==='permission-denied'?'Este rinconcito necesita las reglas nuevas de Firebase.':'No se pudo sincronizar. Comprueba tu conexión.';
@@ -45,7 +45,7 @@ export function openCoupleHome(root,name,notice){
     try{
       if(kind)await setDoc(ref('animos',name),{kind,updated:serverTimestamp()});
       else await deleteDoc(ref('animos',name));
-      if(valid()){status.textContent=kind?'Tu estado quedó guardado.':'Ya no compartes un estado por hoy.';}
+      if(valid()){root.querySelector('.moodDetails').open=false;status.textContent=kind?'Tu estado quedó guardado.':'Ya no compartes un estado por hoy.';}
     }catch(e){error(e);}finally{busyMood=false;if(valid())showMood(name);}
   }
   for(const who of [other,name]){
@@ -60,7 +60,8 @@ export function openCoupleHome(root,name,notice){
         const b=action(null,'moodChoice',()=>changeMood(id));b.append(el('span',emoji),el('strong',label));b.setAttribute('aria-pressed','false');card.buttons[id]=b;choices.append(b);
       }
       card.clear=action('Dejar de compartir mi estado','moodClear',()=>changeMood(null));
-      article.append(choices,card.clear);
+      const picker=el('details',null,'moodDetails');
+      picker.append(el('summary','Mi estado'),choices,card.clear);article.append(picker);
     }
     showMood(who);
   }
@@ -100,7 +101,9 @@ export function openCoupleHome(root,name,notice){
   for(const [id,[emoji,label]] of Object.entries(LOVE)){
     const b=action(null,'affectionButton',()=>send(id));b.append(el('span',emoji),el('strong',label));sendButtons.push(b);buttons.append(b);
   }
-  affection.append(el('h3','Mimitos a distancia ♡'),buttons,received,sent,burst);root.append(affection,status);displayLove();
+  const sendPanel=el('details',null,'mimoDetails');
+  sendPanel.append(el('summary','Mandar un mimo ♡'),buttons,sent);
+  affection.append(received,sendPanel,burst);root.append(affection,status);displayLove();
   for(const collection of ['animos','carinos'])for(const who of [name,other]){
     stops.push(onSnapshot(ref(collection,who),{includeMetadataChanges:true},snap=>{
       if(!valid()||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;

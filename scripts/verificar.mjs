@@ -63,3 +63,23 @@ const priceSection=rules.slice(rules.indexOf('function catalogPrice0'),rules.ind
 const prices=Object.assign({},...[...priceSection.matchAll(/\{("[^}]+)\}\.get\(id,-1\)/g)].map(m=>JSON.parse('{'+m[1]+'}')));
 for(const [id,,price,type] of catalog){assert.equal(prices[id],price,id);assert.equal(byId[id].price,price,id);if(type==='object')for(let n=2;n<=20;n++){assert.equal(byId[id+'~'+n].baseId,id);assert.equal(byId[id+'~'+n].price,price);}}
 console.log('Pollitos '+version+': '+questions.length+' preguntas, '+ids.length+' productos; comprobaciones correctas.');
+
+// Comprueba la misma ilustración en el catálogo y al vestir a la mascota.
+const {catArt,itemArt}=await import('../docs/world-art.js');
+for(const id of ids){
+ const svg=itemArt(byId[id]);
+ assert.match(svg,/^<svg /,id);
+ assert.doesNotMatch(svg,/undefined|NaN|null/,id);
+}
+const bows=ids.map(id=>byId[id]).filter(i=>i.shape==='bow');
+assert.equal(bows.length,8);
+assert.equal(new Set(bows.map(i=>i.color)).size,bows.length);
+const outfit=ids.map(id=>byId[id]).find(i=>i.type==='costume');
+for(const bow of bows){
+ for(const svg of [itemArt(bow),catArt(outfit,bow),catArt(null,bow,'sleep')]){
+  const ribbon=svg.match(/<g data-bow="[^"]+"[^>]*>(.*?)<\/g>/s)?.[1];
+  assert(ribbon?.includes('<path fill="'+bow.color+'"'),bow.id+' · lazadas');
+  assert(ribbon?.match(/<rect [^>]*fill="([^"]+)"/)?.[1]===bow.color,bow.id+' · nudo');
+ }
+}
+console.log('Ilustraciones del catálogo y los ocho moños correctos.');

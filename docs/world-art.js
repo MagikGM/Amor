@@ -49,7 +49,7 @@ function material(i,c,shape){
  }
  // objectBoundingBox makes the finish occupy the actual colored material, not a halo around it.
  const coord=shape==='costume'||shape==='accessory'?'objectBoundingBox':'userSpaceOnUse';
- return {defs:defs+'<pattern id="'+p+'" patternUnits="'+coord+'" width="'+(coord==='objectBoundingBox'?1:size)+'" height="'+(coord==='objectBoundingBox'?1:size)+'" viewBox="0 0 '+size+' '+size+'">'+body+'</pattern>',fill:'url(#'+p+')',tier};
+ return {defs:defs+'<pattern id="'+p+'" preserveAspectRatio="xMidYMid slice" patternUnits="'+coord+'" width="'+(coord==='objectBoundingBox'?1:size)+'" height="'+(coord==='objectBoundingBox'?1:size)+'" viewBox="0 0 '+size+' '+size+'">'+body+'</pattern>',fill:'url(#'+p+')',tier};
 }
 function finishMaterial(markup,i,c,shape){
  const m=material(i,c,shape);return {defs:m.defs,body:markup.split('fill="'+c+'"').join('fill="'+m.fill+'"'),tier:m.tier};
@@ -261,14 +261,25 @@ function genericFruit(shape,c){
  return '<path d="M0-61Q-8-83 4-83L6-68Q19-84 32-76Q24-61 5-62" fill="#92ad78"/><path d="'+profile+'" fill="'+c+'"/><path d="M-45-35q9-18 23-19M-51 29q5 13 14 18" stroke="#fff7dc" opacity=".65" fill="none" stroke-width="4"/>'+(shape==='kiwi'||shape==='coconut'?'<ellipse cx="0" cy="40" rx="24" ry="18" fill="#f6e7b8"/><circle cx="0" cy="40" r="9" fill="'+(shape==='kiwi'?'#a8bf76':'#fff9ec')+'"/>':'');
 }
 function accessory(shape,c){
- const a={bow:'<path d="M-5-36Q-39-56-35-26Q-31-17-5-28Q39-56 35-26Q31-17 5-28Z" fill="'+c+'"/><circle cx="0" cy="-32" r="8" fill="#f6d9cc"/>',scarf:'<path d="M-39 19Q0 34 39 19L34 34Q0 46-34 34Z" fill="'+c+'"/><path d="M19 35 34 37 39 58 22 53Z" fill="'+c+'"/>',crown:'<path d="M-29-52-34-80-12-67 0-86 12-67 34-80 29-52Z" fill="'+c+'"/><circle cx="0" cy="-66" r="5" fill="#f9d5e0"/>',glasses:'<g fill="'+c+'" fill-opacity=".3"><rect x="-30" y="-13" width="25" height="19" rx="7"/><rect x="5" y="-13" width="25" height="19" rx="7"/><path d="M-5-5H5" fill="none"/></g>',flower:'<g transform="translate(32 -37)" fill="'+c+'"><circle cx="-8" cy="0" r="8"/><circle cx="0" cy="-8" r="8"/><circle cx="8" cy="0" r="8"/><circle cx="0" cy="8" r="8"/><circle r="5" fill="#f5cf75"/></g>',hat:'<path d="M-30-45H30L23-75H-23Z" fill="'+c+'"/><ellipse cy="-45" rx="43" ry="9" fill="'+c+'"/><path d="M-25-55H25" stroke="#fff1df" stroke-width="7"/>'};
+ // Dos lazadas opacas. El color del catálogo se conserva incluso sin patrones SVG.
+ if(shape==='bow'){
+  const shadow=shade(c,-.22),light=shade(c,.44);
+  return `<g data-bow="${c}" transform="translate(0 -39)" stroke-width="3">
+   <path fill="${c}" d="M-4-5Q-32-27-35-12Q-40 14-29 15Q-19 16-4 6ZM4-5Q32-27 35-12Q40 14 29 15Q19 16 4 6Z"/>
+   <path d="M-9-2L-21-6M-9 3L-20 7M9-2L21-6M9 3L20 7" stroke="${shadow}" stroke-width="3.4"/>
+   <path d="M-30-5Q-30-14-22-10M30-5Q30-14 22-10" stroke="${light}" stroke-width="3" fill="none"/>
+   <rect x="-8" y="-9" width="16" height="18" rx="6" fill="${c}"/>
+   <path d="M-4-3Q-4-6 0-5" stroke="${light}" stroke-width="2.8" fill="none"/>
+  </g>`;
+ }
+ const a={scarf:'<path d="M-39 19Q0 34 39 19L34 34Q0 46-34 34Z" fill="'+c+'"/><path d="M19 35 34 37 39 58 22 53Z" fill="'+c+'"/>',crown:'<path d="M-29-52-34-80-12-67 0-86 12-67 34-80 29-52Z" fill="'+c+'"/><circle cx="0" cy="-66" r="5" fill="#f9d5e0"/>',glasses:'<g fill="'+c+'" fill-opacity=".3"><rect x="-30" y="-13" width="25" height="19" rx="7"/><rect x="5" y="-13" width="25" height="19" rx="7"/><path d="M-5-5H5" fill="none"/></g>',flower:'<g transform="translate(32 -37)" fill="'+c+'"><circle cx="-8" cy="0" r="8"/><circle cx="0" cy="-8" r="8"/><circle cx="8" cy="0" r="8"/><circle cx="0" cy="8" r="8"/><circle r="5" fill="#f5cf75"/></g>',hat:'<path d="M-30-45H30L23-75H-23Z" fill="'+c+'"/><ellipse cy="-45" rx="43" ry="9" fill="'+c+'"/><path d="M-25-55H25" stroke="#fff1df" stroke-width="7"/>'};
  return a[shape]||'';
 }
 export function catArt(outfit=null,acc=null,mood='happy'){
  let dress=outfit?(fruitShapes[outfit.shape]||genericFruit(outfit.shape,outfit.color)):'<ellipse cx="0" cy="35" rx="43" ry="33" fill="#fff4e5"/><path d="M-13 34q13 9 26 0" fill="none" stroke="#e6d5be"/>';
  let extraDefs='',accessoryArt=acc?accessory(acc.shape,acc.color):'';
  if(outfit?.id){const primary=dress.match(/fill="(#[0-9a-f]{6})"/i)?.[1]||outfit.color;const m=finishMaterial(dress,outfit,primary,'costume');extraDefs+=m.defs;dress=m.body;}
- if(acc?.id){const m=finishMaterial(accessoryArt,acc,acc.color,'accessory');extraDefs+=m.defs;accessoryArt=m.body;}
+ if(acc?.id&&acc.shape!=='bow'){const m=finishMaterial(accessoryArt,acc,acc.color,'accessory');extraDefs+=m.defs;accessoryArt=m.body;}
  const eyes=mood==='sleep'?'<path d="M-25-7q7 8 14 0m22 0q7 8 14 0" fill="none"/>':mood==='sad'?'<ellipse cx="-18" cy="-8" rx="3.5" ry="5"/><ellipse cx="18" cy="-8" rx="3.5" ry="5"/><path d="M-23-17l9-3m28 0 9 3" fill="none"/>':'<ellipse cx="-18" cy="-8" rx="3.5" ry="5" fill="#574247"/><ellipse cx="18" cy="-8" rx="3.5" ry="5" fill="#574247"/><g fill="#fff" stroke="none"><circle cx="-19" cy="-10" r="1.1"/><circle cx="17" cy="-10" r="1.1"/></g>';
  return '<svg viewBox="-90 -92 180 177" aria-hidden="true">'+(extraDefs?'<defs>'+extraDefs+'</defs>':'')+'<ellipse cy="75" rx="57" ry="8" fill="#8c6b5b" opacity=".17"/><g stroke="#554245" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M27 45Q65 65 72 37Q75 28 82 32Q91 40 79 58Q61 76 31 62Z" fill="#fff4e5"/><path d="m76 39 7 4m-15 9 5 5" stroke="#d0b9a4" fill="none"/>'+dress+'<path d="M-39-19Q-46-37-39-48Q-33-48-20-34Q0-42 20-34L35-49Q43-48 41-20Q50-5 40 13Q29 28 0 27Q-30 27-41 13Q-49-5-39-19Z" fill="#fff7eb"/><path d="m-35-41 9 9-9 2zm70 0-9 9 9 2Z" fill="#efb6bd" stroke="none"/><path d="m-10-33 1 7m8-8 1 7m8-7-1 7" stroke="#d3bdb1" stroke-width="3"/><g stroke="none" fill="#eba4b1"><ellipse cx="-29" cy="3" rx="7" ry="4"/><ellipse cx="29" cy="3" rx="7" ry="4"/></g>'+eyes+'<path d="M-3 1Q0-2 3 1L0 4Z" fill="#d894a0" stroke-width="1.7"/><path d="'+(mood==='sad'?'M-6 9q6-5 12 0':'M-9 5q4 7 9 0q5 7 9 0')+'" fill="none" stroke-width="2.8"/><path d="m-40-7-13-3m13 12-13 3m93-12 13-3m-13 12 13 3" fill="none" stroke-width="2.4"/><g fill="#fff7eb"><ellipse cx="-24" cy="62" rx="11" ry="6"/><ellipse cx="24" cy="62" rx="11" ry="6"/><ellipse cx="-29" cy="30" rx="9" ry="7" transform="rotate(18 -29 30)"/><ellipse cx="29" cy="30" rx="9" ry="7" transform="rotate(-18 29 30)"/></g><path d="m-28 63 0 3m6-3v3m44-3v3m6-3v3" stroke="#d6b8ab" stroke-width="1.7"/>'+accessoryArt+'</g></svg>';
 }

@@ -85,29 +85,43 @@ button.onclick=async()=>{
   dialog?.remove();dialog=node('dialog',null,'pushSettingsDialog');document.body.append(dialog);
   const title=node('h2','Notificaciones ♡'),status=node('p','Cargando…','quiet');
   const close=node('button','Cerrar','secondary');close.type='button';close.onclick=()=>dialog.close();
+  const currentDialog=dialog;
+  status.setAttribute('role','status');
   dialog.append(title,status,close);dialog.showModal();
   try{
-    const saved=await enqueue(()=>load(s));if(!valid(s)||!dialog.open)return;
+    const saved=await enqueue(()=>load(s));if(!valid(s)||dialog!==currentDialog||!dialog.open)return;
     const prefs=saved||defaults();
     status.textContent=saved?'Activadas en este teléfono.':'Actívalas solo si quieres recibir avisos de Pollitos.';
     const fields=node('fieldset'),legend=node('legend','¿Qué avisos quieres recibir?');fields.append(legend);
     fields.append(node('small','Los saludos son ocasionales (3 o 4 días por semana). Los avisos de actividad se envían cuando ocurre algo.'));
     const inputs={};
-    for(const [id,label] of Object.entries(TYPES)){
-      const row=node('label'),check=node('input');check.type='checkbox';check.checked=prefs.types.includes(id);
-      inputs[id]=check;row.append(check,document.createTextNode(label));fields.append(row);
+    const groups=[['D','Diario'],['AC','Álbum y citas'],['HE','Cariño y fechas'],['W','Nuestro mundo']];
+    for(const [prefixes,title] of groups){
+      const group=node('details',null,'noticeGroup'),label=node('summary');
+      group.append(label);fields.append(group);
+      const ids=ALL.filter(id=>prefixes.includes(id[0]));
+      const count=()=>{label.textContent=title+' · '+ids.filter(id=>inputs[id].checked).length+'/'+ids.length;};
+      for(const id of ids){
+        const row=node('label'),check=node('input');check.type='checkbox';check.checked=prefs.types.includes(id);
+        inputs[id]=check;check.onchange=count;row.append(check,document.createTextNode(TYPES[id]));group.append(row);
+      }
+      count();
     }
     const quiet=node('input');quiet.type='checkbox';quiet.checked=prefs.quiet;
     const qlabel=node('label');qlabel.append(quiet,document.createTextNode('Horario de silencio'));
     const from=node('input'),to=node('input');from.type=to.type='time';from.value=prefs.from;to.value=prefs.to;
     const fl=node('label','Desde');fl.append(from);const tl=node('label','Hasta');tl.append(to);
     const hours=node('fieldset');hours.append(qlabel,fl,tl,node('small','Durante el silencio no se envían avisos. Hora de Ciudad de México.'));
+    quiet.onchange=()=>{fl.hidden=tl.hidden=!quiet.checked;};quiet.onchange();
     const save=node('button',saved?'Guardar preferencias':'Activar notificaciones','primary');
     const off=node('button','Desactivar en este teléfono','secondary');off.hidden=!saved;
     const test=node('button','Enviar aviso de prueba','secondary');test.hidden=!saved;
     const actions=node('div',null,'group');actions.append(save,off,test);
     dialog.insertBefore(fields,close);dialog.insertBefore(hours,close);dialog.insertBefore(actions,close);
-    function busy(on){save.disabled=off.disabled=test.disabled=on;}
+    function busy(on){
+      save.disabled=off.disabled=test.disabled=fields.disabled=hours.disabled=on;
+      if(!on&&currentDialog.open)status.scrollIntoView({block:'nearest'});
+    }
     save.onclick=async()=>{
       if(!valid(s))return;
       busy(true);

@@ -1,6 +1,6 @@
 import { getAuth } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js';
 import { getFirestore, getDocsFromServer, collection, query, where } from 'https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js';
-import { driveConnection } from './drive-connection.js?v=3.4.0';
+import { driveConnection } from './drive-connection.js?v=3.5.0';
 
 const make=(tag,text,cls)=>{
   const el=document.createElement(tag);
@@ -65,7 +65,20 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
   const viewer=make('dialog',null,'albumViewer');
   const close=button('Cerrar ×',()=>viewer.close()),full=make('img'),caption=make('h3'),viewerStatus=make('p');
   viewer.append(close,caption,viewerStatus,full);viewer.onclose=()=>{photoRequest++;full.removeAttribute('src');full.hidden=true;};
-  root.replaceChildren(upload,controls,status,grid,more,viewer);
+  const search=make('input'),matches=make('small','','quiet');
+  search.type='search';search.placeholder='Buscar en los recuerdos cargados';
+  search.setAttribute('aria-label',search.placeholder);matches.setAttribute('role','status');
+  const key=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+  const applyFilter=()=>{
+    const term=key(search.value);let n=0;
+    for(const card of grid.children){
+      card.hidden=!key(card.querySelector('h3').textContent).includes(term);
+      if(!card.hidden)n++;
+    }
+    matches.hidden=!term;matches.textContent=term?(n===1?'1 coincidencia':n+' coincidencias'):'';
+  };
+  search.oninput=applyFilter;search.hidden=matches.hidden=true;
+  root.replaceChildren(upload,controls,search,matches,status,grid,more,viewer);
 
   function say(msg){if(active)status.textContent=msg;}
   function changeFilter(value){both=value;read(true);}
@@ -111,11 +124,12 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       });paw.setAttribute('aria-pressed',String(on));
       card.append(opener,make('h3',p.title),names,paw);grid.append(card);
     }
+    search.hidden=photos.size<2&&!search.value;applyFilter();
   }
   async function read(reset){
     if(!reset && (loading || !next))return;
     const v=++version;
-    if(reset){photos.clear();grid.replaceChildren();next=null;}
+    if(reset){photos.clear();grid.replaceChildren();matches.hidden=true;next=null;}
     loading=true;more.hidden=true;
     all.setAttribute('aria-pressed',String(!both));favorites.setAttribute('aria-pressed',String(both));
     say('Buscando recuerdos…');
@@ -142,7 +156,7 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
       uploadStatus.textContent='Guardando en nuestro álbum…';
       await connection.call('subir',{...sizes,title:label,plan:linked,requestId});
       if(!active)return;
-      form.reset();uploadKey=null;uploadStatus.textContent='';upload.open=false;both=false;
+      form.reset();uploadKey=null;uploadStatus.textContent='';upload.open=false;both=false;search.value='';
       const loaded=await read(true);
       if(active && loaded) say('Recuerdo guardado.');
       else if(active) say('El recuerdo se guardó, pero no se pudo actualizar el álbum. '+status.textContent+' Pulsa Actualizar.');
@@ -150,7 +164,7 @@ export function openAlbum(root,{name,plan:initialPlan,url}){
     finally{submit.disabled=false;file.disabled=false;title.disabled=false;plan.disabled=false;}
   };
   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting) && !more.hidden && next && !loading)read(false);
+    if(!search.value.trim() && entries.some(entry=>entry.isIntersecting) && !more.hidden && next && !loading)read(false);
   },{rootMargin:'100px'}):null;
   observer?.observe(more);
   read(true);
